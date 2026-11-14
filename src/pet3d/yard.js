@@ -16,12 +16,13 @@
 import { THREE, rnd, clamp, pick, LOW_TIER, part, rbox, ball, capsule, pill, torus, toon, blobShadow, canvasTex, emojiTex, addLights, mergeStatic, rrect } from "../pizza3d/toon.js";
 import { makePet, glowSprite, glowTex } from "./models.js";
 import { SFX, speak } from "./audio.js";
+import { makeAvatar } from "./avatar.js";
 
-const R_YARD = 8.2;
-export const NEST = new THREE.Vector3(-5.2, 0, -3.6);
+const R_YARD = 11;
+export const NEST = new THREE.Vector3(-7, 0, -5.6);
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function createYard(canvas, hooks = {}) {
+export function createYard(canvas, hooks = {}, look = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setPixelRatio(LOW_TIER ? Math.min(1.5, devicePixelRatio || 1) : Math.min(2, devicePixelRatio || 1));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -46,13 +47,22 @@ export function createYard(canvas, hooks = {}) {
   function remove(uid) { const P = pets.get(uid); if (!P) return; scene.remove(P.m.root); P.m.dispose(); pets.delete(uid); if (sel === P) sel = null; }
   function rebuild(d) { const P = pets.get(d.uid); if (!P) return; const keep = { x: P.x, z: P.z }, yaw = P.yaw, wasSel = sel === P; remove(d.uid); const N = spawn(d, keep); N.yaw = yaw; if (wasSel) sel = N; if (P.bubble) thought(d.uid, P.bubbleEmo); return N; }
 
-  // ---- camera: an overview of the whole yard, or close up on one pet ---------------------------
-  const cam = { yaw: 0, pitch: 0.6, dist: 16, fx: 0, fy: 0.6, fz: 0 }, camT = { yaw: 0, pitch: 0.6, dist: 16, fx: 0, fy: 0.6, fz: 0 };
+  // ---- YOU: walk around with the joystick, the arrow keys / WASD, or tap the grass -----------------
+  let curLook = look, you = makeAvatar(look); scene.add(you.root);
+  const me = { x: 0, z: 7, yaw: Math.PI, speed: 0, tx: null, tz: null, auto: null, act: null, actT: 0 };
+  function setLook(l) { curLook = l; scene.remove(you.root); you.dispose(); you = makeAvatar(l); scene.add(you.root); }
+  function gesture(mode, t = 1) { me.act = mode; me.actT = t; }
+  function meMove(tx, tz, spd, dt) { const dx = tx - me.x, dz = tz - me.z, d = Math.hypot(dx, dz); if (d < 0.1) { me.speed = 0; return true; } const st = Math.min(d, spd * dt); me.x += (dx / d) * st; me.z += (dz / d) * st; me.yaw += wrapA(Math.atan2(dx, dz) - me.yaw) * Math.min(1, dt * 12); me.speed = spd / 2.6; return false; }
+
+  // ---- camera: follows you around, or snuggles in close on one pet -------------------------------
+  const cam = { yaw: 0, pitch: 0.5, dist: 10.5, fx: 0, fy: 0.9, fz: 7 }, camT = { ...cam };
   let userYaw = 0, override = null;
-  function overview() { Object.assign(camT, { pitch: 0.62, dist: 16.5, fx: 0, fy: 0.4, fz: -0.5 }); camT.yaw = userYaw; }
+  function overview() { Object.assign(camT, { pitch: 0.5, dist: 10.5, fx: me.x, fy: 0.9, fz: me.z }); camT.yaw = userYaw; }
   overview(); Object.assign(cam, camT);
-  function focusOn(P, dist = 4.4) { const k = P.d.baby ? 0.62 : 1; camT.fx = P.x; camT.fz = P.z; camT.fy = (P.m.floaty ? 0.95 : 0.6) * k + (P.m.sp.plan === "whale" ? 0.3 : 0); camT.dist = (P.m.sp.plan === "whale" ? 5.6 : dist) * (P.d.baby ? 0.8 : 1); camT.pitch = 0.3; }
-  function select(uid) { const P = pets.get(uid); if (!P) return; sel = P; P.tx = P.x; P.tz = P.z; P.mode = "idle"; }
+  function focusOn(P, dist = 4.4) { const k = P.d.baby ? 0.62 : 1; camT.fx = P.x * 0.72 + me.x * 0.28; camT.fz = P.z * 0.72 + me.z * 0.28; camT.fy = (P.m.floaty ? 0.95 : 0.6) * k + (P.m.sp.plan === "whale" ? 0.3 : 0); camT.dist = (P.m.sp.plan === "whale" ? 5.6 : dist) * (P.d.baby ? 0.8 : 1); camT.pitch = 0.3; }
+  function select(uid) { const P = pets.get(uid); if (!P) return; sel = P; P.tx = P.x; P.tz = P.z; P.mode = "idle"; P.callT = 0; P.visit = false;
+    // walk over and stand next to your pet (on the camera side, a little to the right)
+    const vx = camera.position.x - P.x, vz = camera.position.z - P.z, vl = Math.hypot(vx, vz) || 1, k = (P.d.baby ? 0.75 : 1) * (P.m.sp.plan === "whale" ? 1.4 : 1); me.auto = { x: P.x + (vx / vl) * 0.15 * k + (vz / vl) * 1.35 * k, z: P.z + (vz / vl) * 0.15 * k - (vx / vl) * 1.35 * k, P }; me.tx = null; }
   function deselect() { sel = null; overview(); }
 
   // ---- little effects (emoji sprites that float, fall or pop) ---------------------------------
@@ -185,7 +195,7 @@ export function createYard(canvas, hooks = {}) {
         if (phase === 2) {
           const k = Math.min(1, t / 1.2); beam.set(k, t); nestLight.intensity = k * 9;
           if (Math.random() < dt * 14) emit(["✨", "⭐", "🌟"], new THREE.Vector3(NEST.x, 6, NEST.z + 0.3), { n: 1, spread: 0.7, up: -1.8, life: 2.6, size: 0.3, g: 0 });
-          if (t > 2.4 && !baby) { baby = spawn(babyRec, { x: NEST.x, z: NEST.z + 0.3 }); baby.yaw = Math.atan2(camera.position.x - NEST.x, camera.position.z - NEST.z); baby.act = { t: 0, step: () => false }; baby.m.root.scale.setScalar(0.001); SFX.born(); emit(["✨", "⭐", "🌟", "💖"], new THREE.Vector3(NEST.x, 0.8, NEST.z + 0.3), { n: 16, spread: 0.9, up: 2.6, life: 1.4, size: 0.35, g: -2.5 }); }
+          if (t > 2.4 && !baby) { gesture("cheer", 2.2); baby = spawn(babyRec, { x: NEST.x, z: NEST.z + 0.3 }); baby.yaw = Math.atan2(camera.position.x - NEST.x, camera.position.z - NEST.z); baby.act = { t: 0, step: () => false }; baby.m.root.scale.setScalar(0.001); SFX.born(); emit(["✨", "⭐", "🌟", "💖"], new THREE.Vector3(NEST.x, 0.8, NEST.z + 0.3), { n: 16, spread: 0.9, up: 2.6, life: 1.4, size: 0.35, g: -2.5 }); }
           if (baby) { const s = Math.min(1, (t - 2.4) / 0.6), k2 = s < 1 ? 1 + Math.sin(s * Math.PI) * 0.3 : 1; baby.m.root.scale.setScalar(0.62 * s * k2); baby.m.root.position.y = (1 - s) * 1.5; baby.mode = "happy"; }
           if (t > 3.4) { phase = 3; t = 0; }
         }
@@ -208,7 +218,9 @@ export function createYard(canvas, hooks = {}) {
     const P0 = pets.get(uid); if (!P0) return Promise.resolve(); const d = P0.d;
     const W = buildWalk(); const m = makePet(d.sp, { look: d.look, baby: d.baby, hat: d.hat, shiny: d.shiny }); W.scene.add(m.root);
     const DUR = 20, SPEED = 2.4; const finds = [];
-    const ws = { W, m, t: 0, z: 0, finds, next: 0.6, onTick, onFind, found: 0 };
+    const av = makeAvatar(curLook); W.scene.add(av.root);
+    const leash = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]), new THREE.LineBasicMaterial({ color: 0xff4f8e })); W.scene.add(leash);
+    const ws = { W, m, av, leash, t: 0, z: 0, finds, next: 0.6, onTick, onFind, found: 0 };
     // friends along the way: chickens! (and they wave)
     for (let i = 0; i < 6; i++) { const c = makePet(pick(["chicken", "chicken", "duckling", "bunny", "chicken"]), { look: Math.floor(rnd(0, 3)), baby: Math.random() < 0.3 }); const s = i % 2 ? 1 : -1; c.root.position.set(s * rnd(2.6, 3.6), 0, 6 + i * 7.5); c.root.rotation.y = -s * 1.2; W.scene.add(c.root); W.friends.push({ c, said: false }); }
     walkState = ws;
@@ -219,13 +231,15 @@ export function createYard(canvas, hooks = {}) {
     const slow = ws.t > ws.DUR - 1.2 ? Math.max(0, (ws.DUR - ws.t) / 1.2) : 1;
     ws.z += ws.SPEED * dt * slow; const x = Math.sin(ws.z * 0.25) * 0.6;
     m.root.position.set(x, 0, ws.z); m.root.rotation.y = Math.cos(ws.z * 0.25) * 0.15; m.update(dt, t, slow > 0.1 ? 1 : 0, ws.t > ws.DUR - 0.5 ? "happy" : "walk");
+    const ax = x - 1.1, done = ws.t > ws.DUR - 0.5; ws.av.root.position.set(ax, 0, ws.z - 0.2); ws.av.root.rotation.y = 0; ws.av.update(dt, t, slow > 0.1 ? 0.9 : 0, done ? "cheer" : "walk");
+    { const p = ws.leash.geometry.attributes.position, hy = m.height * 0.55; p.setXYZ(0, ax + 0.32, 0.55, ws.z - 0.05); p.setXYZ(1, (ax + x) / 2 + 0.1, 0.35, ws.z + 0.05); p.setXYZ(2, x - 0.12, hy, ws.z + 0.15); p.needsUpdate = true; }
     W.friends.forEach((f) => { f.c.update(dt, t, 0, Math.abs(f.c.root.position.z - ws.z) < 3 ? "happy" : "idle"); if (!f.said && f.c.root.position.z - ws.z < 2) { f.said = true; speak(f.c.sp.voice, f.c.baby); } });
     // things to find along the path
     ws.next -= dt; if (ws.next < 0 && ws.t < ws.DUR - 2) { ws.next = rnd(0.7, 1.2); const kind = pick(["🌼", "🌷", "🪙", "🪙", "🦋", "🌸", "🍓", "🪙"]); const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTex(kind), transparent: true, depthWrite: false })); sp.scale.setScalar(0.75); sp.position.set(rnd(-1.8, 1.8), kind === "🦋" ? 1.4 : 0.45, ws.z + rnd(6, 9)); sp.userData = { kind, ph: rnd(0, 6) }; W.scene.add(sp); ws.finds.push(sp); }
     ws.finds.forEach((sp) => { sp.position.y = (sp.userData.kind === "🦋" ? 1.4 + Math.sin(t * 3 + sp.userData.ph) * 0.3 : 0.45 + Math.abs(Math.sin(t * 3 + sp.userData.ph)) * 0.12); if (sp.userData.kind === "🦋") sp.position.x += Math.sin(t * 1.5 + sp.userData.ph) * dt; });
     for (let i = ws.finds.length - 1; i >= 0; i--) if (ws.finds[i].position.z < ws.z - 4) { W.scene.remove(ws.finds[i]); ws.finds.splice(i, 1); }
     W.fx.forEach((f, i) => { f.life -= dt; f.sp.position.y += dt * 1.5; f.sp.material.opacity = Math.max(0, f.life); if (f.life <= 0) { W.scene.remove(f.sp); W.fx.splice(i, 1); } });
-    W.camera.position.set(x * 0.5 + 2.2, 3.1, ws.z - 5.2); W.camera.lookAt(x * 0.6, 0.7, ws.z + 3);
+    W.camera.position.set(x * 0.5 + 2.4, 3.3, ws.z - 5.4); W.camera.lookAt(x * 0.5 - 0.4, 0.7, ws.z + 3);
     ws.onTick && ws.onTick(Math.min(1, k));
     if (ws.t >= ws.DUR) { const r = ws.res, found = ws.found; walkState = null; W.dispose(); r({ found }); }
   }
@@ -243,68 +257,144 @@ export function createYard(canvas, hooks = {}) {
   function spawnCoin() { const g = new THREE.Group(); g.add(part(pill(0.3, 0.3, 0.1, 0.04), 0xffc21a, { rx: Math.PI / 2, emissive: 0x3a2400 })); const f = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.36), new THREE.MeshBasicMaterial({ map: emojiTex("🐾"), transparent: true, depthWrite: false })); f.position.z = 0.06; g.add(f); const b = f.clone(); b.rotation.y = Math.PI; b.position.z = -0.06; g.add(b);
     const a = rnd(0, 6.28), r = rnd(2, R_YARD - 1); g.position.set(Math.cos(a) * r, 0.5, Math.sin(a) * r); const hit = new THREE.Mesh(hitGeo, hitMat); hit.scale.setScalar(0.6); hit.userData.coin = g; g.add(hit); g.add(blobShadow(0.25, 0.2)); g.children.at(-1).position.y = -0.48; scene.add(g); coins.push(g); }
 
+  // ---- 📣 "Here, pets!" — everybody comes running to love you --------------------------------------
+  function callPets() {
+    let i = 0; gesture("cheer", 1.4);
+    for (const P of pets.values()) { if (P.act || P === sel) continue; const a = (i++ * 2.4) % 6.28, r = 1.5 + (i % 3) * 0.6; P.callSpot = { x: me.x + Math.cos(a) * r, z: me.z + Math.sin(a) * r }; P.callT = 7; P.modeT = 0; P.wait = 0; }
+  }
+
   // ---- input -------------------------------------------------------------------------------------
+  // touch: a joystick on the left side · drag anywhere else to look around · tap the grass to walk there
   const ray = new THREE.Raycaster(); let down = null, strokeAcc = 0, lastPt = null;
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), gp = new THREE.Vector3();
+  const joyEl = document.createElement("div"), knob = document.createElement("div");
+  joyEl.style.cssText = "position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.35);border:3px solid rgba(74,42,26,.35);display:none;pointer-events:none;z-index:6";
+  knob.style.cssText = "position:absolute;left:32px;top:32px;width:50px;height:50px;border-radius:50%;background:#ffb3d6;border:3px solid #4a2a1a"; joyEl.appendChild(knob); document.body.appendChild(joyEl);
+  const joy = { id: null, cx: 0, cy: 0, x: 0, y: 0 }, keys = new Set();
+  addEventListener("keydown", (e) => { if (e.target.closest && e.target.closest("input,textarea")) return; const k = e.key.toLowerCase(); if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(k)) { keys.add(k); e.preventDefault(); } });
+  addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase())); addEventListener("blur", () => keys.clear());
   const ndc = (e) => { const r = canvas.getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1 }; };
   function hitPet(n) { ray.setFromCamera(n, camera); const hs = ray.intersectObjects([...pets.values()].map((P) => P.hit), false); return hs[0] || null; }
-  canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture?.(e.pointerId); const n = ndc(e); down = { x: e.clientX, y: e.clientY, t: performance.now(), n, moved: 0, yaw: userYaw }; lastPt = { x: e.clientX, y: e.clientY }; strokeAcc = 0; });
+  canvas.addEventListener("pointerdown", (e) => {
+    try { canvas.setPointerCapture(e.pointerId); } catch {} const n = ndc(e);
+    if (e.pointerType !== "mouse" && !walkState && !override && joy.id == null && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.3 && !hitPet(n) && !bathP) {
+      joy.id = e.pointerId; joy.cx = e.clientX; joy.cy = e.clientY; joy.x = joy.y = 0; joyEl.style.left = e.clientX + "px"; joyEl.style.top = e.clientY + "px"; joyEl.style.display = "block"; knob.style.transform = ""; return;
+    }
+    down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), n, moved: 0, yaw: userYaw }; lastPt = { x: e.clientX, y: e.clientY }; strokeAcc = 0;
+  });
   canvas.addEventListener("pointermove", (e) => {
-    if (!down) return; const dx = e.clientX - lastPt.x, dy = e.clientY - lastPt.y; lastPt = { x: e.clientX, y: e.clientY }; down.moved += Math.hypot(dx, dy);
+    if (e.pointerId === joy.id) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const d = Math.hypot(dx, dy); if (d > 46) { dx *= 46 / d; dy *= 46 / d; } joy.x = dx / 46; joy.y = dy / 46; knob.style.transform = `translate(${dx}px,${dy}px)`; return; }
+    if (!down || e.pointerId !== down.id) return; const dx = e.clientX - lastPt.x, dy = e.clientY - lastPt.y; lastPt = { x: e.clientX, y: e.clientY }; down.moved += Math.hypot(dx, dy);
     if (walkState) return;
     const n = ndc(e);
     if (sel && !sel.act || bathP) { // rubbing a pet = petting (or scrubbing in the bath)
       const target = bathP || sel; ray.setFromCamera(n, camera); const h = ray.intersectObject(target.hit, false)[0];
-      if (h) { strokeAcc += Math.hypot(dx, dy); if (strokeAcc > (bathP ? 40 : 70)) { strokeAcc = 0; if (bathP) { addBubble(bathP, h.point); SFX.bubble(); hooks.onScrub && hooks.onScrub(bathP.uid); } else { hooks.onPet && hooks.onPet(sel.uid); } } return; }
+      if (h) { strokeAcc += Math.hypot(dx, dy); gesture("pet", 0.5); if (strokeAcc > (bathP ? 40 : 70)) { strokeAcc = 0; if (bathP) { addBubble(bathP, h.point); SFX.bubble(); hooks.onScrub && hooks.onScrub(bathP.uid); } else { hooks.onPet && hooks.onPet(sel.uid); } } return; }
     }
     if (!override && down.moved > 6) { userYaw = down.yaw - (e.clientX - down.x) * 0.006; camT.yaw = userYaw; }
   });
+  const endJoy = (e) => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; joyEl.style.display = "none"; return true; } return false; };
   const up = (e) => {
-    if (!down) return; const quick = down.moved < 10 && performance.now() - down.t < 450, n = down.n; down = null;
+    if (endJoy(e)) return;
+    if (!down || e.pointerId !== down.id) return; const quick = down.moved < 10 && performance.now() - down.t < 450, n = down.n; down = null;
     if (!quick) return;
     if (walkState) return tapWalk(n.x, n.y);
     if (override) return;
     ray.setFromCamera(n, camera);
     const ch = ray.intersectObjects(coins.map((g) => g.children.find((c) => c.userData.coin)), false)[0];
-    if (ch) { const g = ch.object.userData.coin; scene.remove(g); coins.splice(coins.indexOf(g), 1); emit(["✨", "⭐"], g.position, { n: 6, spread: 0.3, up: 2, size: 0.3, g: -3 }); hooks.onCoin && hooks.onCoin(); return; }
+    if (ch) { grabCoin(ch.object.userData.coin); return; }
     const h = hitPet(n); if (h) { hooks.onTap && hooks.onTap(h.object.userData.uid); return; }
-    hooks.onBg && hooks.onBg();
+    // tap the grass: walk there
+    if (bathP) return;
+    if (ray.ray.intersectPlane(ground, gp) && Math.hypot(gp.x, gp.z) < R_YARD + 0.4) { hooks.onBg && hooks.onBg(); me.tx = gp.x; me.tz = gp.z; me.auto = null; emit("✨", new THREE.Vector3(gp.x, 0.2, gp.z), { n: 2, spread: 0.15, up: 0.8, life: 0.6, size: 0.25, g: 0 }); }
+    else hooks.onBg && hooks.onBg();
   };
-  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", () => (down = null));
+  canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", (e) => { endJoy(e); down = null; });
+  function grabCoin(g) { scene.remove(g); coins.splice(coins.indexOf(g), 1); emit(["✨", "⭐"], g.position, { n: 6, spread: 0.3, up: 2, size: 0.3, g: -3 }); hooks.onCoin && hooks.onCoin(); }
 
   // ---- the loop --------------------------------------------------------------------------------------
   let last = performance.now(), running = false, W0 = 0, H0 = 0;
   function resize() { const w = canvas.clientWidth, h = canvas.clientHeight; if (w === W0 && h === H0) return; W0 = w; H0 = h; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); if (walkState) { walkState.W.camera.aspect = w / h; walkState.W.camera.updateProjectionMatrix(); } }
+  function updateMe(dt, t) {
+    // joystick / keys move you relative to the camera
+    let ix = joy.x, iy = -joy.y;
+    if (keys.has("a") || keys.has("arrowleft")) ix -= 1; if (keys.has("d") || keys.has("arrowright")) ix += 1;
+    if (keys.has("w") || keys.has("arrowup")) iy += 1; if (keys.has("s") || keys.has("arrowdown")) iy -= 1;
+    const mag = Math.min(1, Math.hypot(ix, iy)); me.speed = 0;
+    const busyPet = sel && sel.act;
+    if (mag > 0.15 && !override && !busyPet && !bathP) {
+      if (sel) hooks.onBg && hooks.onBg(); me.auto = null; me.tx = null;
+      const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw), il = Math.hypot(ix, iy) || 1;
+      const dx = (rx * ix + fx * iy) / il, dz = (rz * ix + fz * iy) / il, spd = 3.8 * mag;
+      me.x += dx * spd * dt; me.z += dz * spd * dt; me.yaw += wrapA(Math.atan2(dx, dz) - me.yaw) * Math.min(1, dt * 12); me.speed = mag * 1.4;
+    } else if (me.tx != null) { if (meMove(me.tx, me.tz, 3.6, dt)) me.tx = null; }
+    else if (me.auto) { if (meMove(me.auto.x, me.auto.z, 3.6, dt)) { const P = me.auto.P; me.yaw += wrapA(Math.atan2(P.x - me.x, P.z - me.z) - me.yaw) * Math.min(1, dt * 8); } }
+    // stay in the yard, and don't stand inside the pond
+    const r = Math.hypot(me.x, me.z); if (r > R_YARD + 0.3) { me.x *= (R_YARD + 0.3) / r; me.z *= (R_YARD + 0.3) / r; }
+    const px = me.x - 8, pz = (me.z + 5.2) / 0.7, pd = Math.hypot(px, pz); if (pd < 1.9 && pd > 0.001) { me.x = 8 + (px / pd) * 1.9; me.z = -5.2 + (pz / pd) * 1.9 * 0.7; }
+    // walk over paw coins to grab them
+    for (const g of [...coins]) if (Math.hypot(g.position.x - me.x, g.position.z - me.z) < 0.8) grabCoin(g);
+    if (me.actT > 0) me.actT -= dt;
+    you.root.position.set(me.x, 0, me.z); you.root.rotation.y = me.yaw;
+    you.update(dt, t, me.speed, me.actT > 0 ? me.act : me.speed > 0.05 ? "walk" : "idle");
+  }
   function frame(now) {
     if (!running) return; requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000); last = now; const t = now / 1000; resize();
     if (walkState) { walkState.W.camera.aspect = camera.aspect; walkState.W.camera.updateProjectionMatrix(); updateWalk(dt, t); if (walkState) { renderer.render(walkState.W.scene, walkState.W.camera); return; } }
     tickers.forEach((f) => f(dt));
+    updateMe(dt, t);
     // pets
-    const list = [...pets.values()];
+    const list = [...pets.values()], followers = list.filter((P) => P.d.follow && !P.act && P !== sel);
     for (const P of list) {
+      const toMe = Math.hypot(P.x - me.x, P.z - me.z), lv = P.d.lvl || 0; P.greetT = (P.greetT || 0) - dt;
+      const lookAtMe = () => (P.yaw += wrapA(Math.atan2(me.x - P.x, me.z - P.z) - P.yaw) * Math.min(1, dt * 8));
       if (P.act) { P.act.t += dt; if (P.act.step(P.act, dt)) { const r = P.act.res; P.act = null; r && r(); } }
       else if (P === sel) { P.speed = 0; faceCam(P, dt); if (P.modeT > 0) { P.modeT -= dt; } else P.mode = "idle"; }
       else {
-        if (P.modeT > 0) { P.modeT -= dt; P.speed = 0; }
-        else if (P.wait > 0) { P.wait -= dt; P.speed = 0; P.mode = "idle"; }
-        else { P.mode = "walk"; if (moveTo(P, P.tx, P.tz, P.d.baby ? 0.8 : 1.0, dt)) { P.wait = rnd(1.5, 5); const a = rnd(0, 6.28), r = rnd(0.5, R_YARD - 1); P.tx = Math.cos(a) * r; P.tz = Math.sin(a) * r; if (Math.random() < 0.25) { P.mode = "happy"; P.modeT = 0.8; } } }
+        if (P.callT > 0) { // you called! run over
+          P.callT -= dt; P.mode = "walk";
+          if (moveTo(P, P.callSpot.x, P.callSpot.z, 3.4, dt) || P.callT <= 0) { P.callT = 0; lookAtMe(); P.mode = "love"; P.modeT = 1.6; P.wait = rnd(2, 4); P.m.setMood("love"); const m = P.m; setTimeout(() => m.setMood("happy"), 1600); hearts(P.uid, 3); hooks.onVisit && hooks.onVisit(P.uid, true); }
+        } else if (P.d.follow) { // trotting along behind you
+          const i = followers.indexOf(P), bx = -Math.sin(me.yaw), bz = -Math.cos(me.yaw), side = (i % 2 ? 1 : -1) * (0.7 + Math.floor(i / 2) * 0.4), back = 1.3 + Math.floor(i / 2) * 0.7;
+          const tx = me.x + bx * back + bz * side, tz = me.z + bz * back - bx * side, d = Math.hypot(tx - P.x, tz - P.z);
+          if (d > 0.35) { P.mode = "walk"; moveTo(P, tx, tz, d > 3 ? 4 : 2.6, dt); } else { P.speed = 0; P.mode = P.modeT > 0 ? P.mode : "idle"; lookAtMe(); }
+          if (P.modeT > 0) P.modeT -= dt;
+        }
+        else if (P.modeT > 0) { P.modeT -= dt; P.speed = 0; if (P.mode === "love") lookAtMe(); }
+        else if (P.wait > 0) { P.wait -= dt; P.speed = 0; P.mode = "idle"; if (toMe < 3.5) lookAtMe(); }
+        else {
+          P.mode = "walk";
+          if (P.visit) { P.tx = P.tx * 0.97 + me.x * 0.03; P.tz = P.tz * 0.97 + me.z * 0.03; }
+          if (moveTo(P, P.tx, P.tz, P.visit ? 2.4 : P.d.baby ? 0.8 : 1.0, dt) || (P.visit && toMe < 1.6)) {
+            if (P.visit) { P.visit = false; P.speed = 0; lookAtMe(); P.mode = "love"; P.modeT = 1.5; P.wait = rnd(1.5, 3); hearts(P.uid, 3); hooks.onVisit && hooks.onVisit(P.uid, false); }
+            else { P.wait = rnd(1.5, 5); if (Math.random() < 0.25) { P.mode = "happy"; P.modeT = 0.8; } }
+            // pets who love you come over to see you a lot (more hearts = more visits)
+            if (Math.random() < Math.min(0.6, 0.15 + lv * 0.05) && P.wait > 0) { const a = rnd(0, 6.28), r = rnd(1.2, 1.8); P.tx = me.x + Math.cos(a) * r; P.tz = me.z + Math.sin(a) * r; P.visit = true; }
+            else { const a = rnd(0, 6.28), r = rnd(0.5, R_YARD - 1); P.tx = Math.cos(a) * r; P.tz = Math.sin(a) * r; }
+          }
+        }
+        // walk past a pet and it says hi with hearts
+        if (toMe < 1.7 && P.greetT <= 0 && !override) { P.greetT = 9; if (P.mode !== "walk") { lookAtMe(); P.mode = "happy"; P.modeT = 0.9; } hearts(P.uid, 2); if (Math.random() < 0.4) speak(P.m.sp.voice, P.d.baby); }
         // stay out of the way of the pet you're cuddling
-        if (sel) { const dx = P.x - sel.x, dz = P.z - sel.z, d = Math.hypot(dx, dz); if (d < 2.6) { P.x += (dx / (d || 1)) * dt * 1.6; P.z += (dz / (d || 1)) * dt * 1.6; P.tx = P.x + (dx / (d || 1)) * 3; P.tz = P.z + (dz / (d || 1)) * 3; } }
+        if (sel) { const dx = P.x - sel.x, dz = P.z - sel.z, d = Math.hypot(dx, dz); if (d < 2.6) { P.x += (dx / (d || 1)) * dt * 1.6; P.z += (dz / (d || 1)) * dt * 1.6; P.tx = P.x + (dx / (d || 1)) * 3; P.tz = P.z + (dz / (d || 1)) * 3; P.visit = false; P.callT = 0; } }
         // …and give the Love Nest couple some room (off the line between them and the camera)
         if (override === "breed") {
           const ax = NEST.x, az = NEST.z, bx = camera.position.x, bz = camera.position.z, L2 = (bx - ax) ** 2 + (bz - az) ** 2 || 1;
           const k = clamp(((P.x - ax) * (bx - ax) + (P.z - az) * (bz - az)) / L2, 0, 1), cx = ax + (bx - ax) * k, cz = az + (bz - az) * k, dx = P.x - cx, dz = P.z - cz, d = Math.hypot(dx, dz) || 0.01;
-          if (d < 2.8) { P.x += (dx / d) * dt * 3; P.z += (dz / d) * dt * 3; P.tx = P.x + (dx / d) * 3; P.tz = P.z + (dz / d) * 3; P.wait = 0; }
+          if (d < 2.8) { P.x += (dx / d) * dt * 3; P.z += (dz / d) * dt * 3; P.tx = P.x + (dx / d) * 3; P.tz = P.z + (dz / d) * 3; P.wait = 0; P.visit = false; P.callT = 0; }
         }
       }
-      // keep apart a little + stay inside the fence
+      // keep apart a little, don't walk through you, stay inside the fence
       for (const Q of list) if (Q !== P && !P.act && P !== sel) { const dx = P.x - Q.x, dz = P.z - Q.z, d = Math.hypot(dx, dz); if (d < 1 && d > 0.001) { P.x += (dx / d) * dt * 0.8; P.z += (dz / d) * dt * 0.8; } }
+      if (!P.act && P !== sel && toMe < 0.75 && toMe > 0.001) { P.x += ((P.x - me.x) / toMe) * dt * 2; P.z += ((P.z - me.z) / toMe) * dt * 2; }
       const rr = Math.hypot(P.x, P.z); if (rr > R_YARD) { P.x *= R_YARD / rr; P.z *= R_YARD / rr; }
       P.m.root.position.x = P.x; P.m.root.position.z = P.z; P.m.root.rotation.y = P.yaw;
       P.m.update(dt, t, P.speed, P.mode);
       if (P.bubble) P.bubble.position.y = (P.m.height + 0.35 + Math.sin(t * 2 + P.x) * 0.05) / (P.d.baby ? 0.62 : 1);
     }
     if (sel && !sel.act && !override) focusOn(sel);
+    else if (!sel && !override) { camT.fx = me.x; camT.fz = me.z; camT.fy = 0.9; camT.dist = 10.5; camT.pitch = 0.5; camT.yaw = userYaw; }
     // coins
     coinT -= dt; if (coinT < 0) { coinT = rnd(18, 32); if (coins.length < 3) spawnCoin(); }
     coins.forEach((g, i) => { g.rotation.y = t * 2 + i; g.position.y = 0.5 + Math.sin(t * 3 + i) * 0.1; });
@@ -319,7 +409,7 @@ export function createYard(canvas, hooks = {}) {
   }
   function start() { if (running) return; running = true; last = performance.now(); requestAnimationFrame(frame); }
   return {
-    start, add, remove, rebuild, select, deselect, feed, play, nap, trick, bath, rinse, breed, walk, hearts, sparkle, say, thought,
+    start, add, remove, rebuild, select, deselect, setLook, gesture, callPets, me, feed, play, nap, trick, bath, rinse, breed, walk, hearts, sparkle, say, thought,
     get selected() { return sel ? sel.uid : null; }, get walking() { return !!walkState; }, pets, scene, camera,
     busy: (uid) => !!(pets.get(uid) && pets.get(uid).act),
   };
@@ -336,9 +426,9 @@ function buildYard(scene) {
   const far = new THREE.Mesh(new THREE.CircleGeometry(95, 40), toon(0x86d66a)); far.rotation.x = -Math.PI / 2; far.position.y = -0.01; S.add(far);
   // white picket fence (with a gap at the front so it doesn't block the view)
   const RF = R_YARD + 1.1;
-  for (let i = 0; i < 64; i++) { const a = (i / 64) * Math.PI * 2; if (Math.abs(wrapA(a - Math.PI / 2)) < 0.55) continue; const x = Math.cos(a) * RF, z = Math.sin(a) * RF;
+  for (let i = 0; i < 84; i++) { const a = (i / 84) * Math.PI * 2; if (Math.abs(wrapA(a - Math.PI / 2)) < 0.55) continue; const x = Math.cos(a) * RF, z = Math.sin(a) * RF;
     S.add(part(rbox(0.22, 0.9, 0.1, 0.04), 0xffffff, { x, y: 0.45, z, ry: -a + Math.PI / 2 })); S.add(part(new THREE.ConeGeometry(0.13, 0.18, 4), 0xffffff, { x, y: 0.98, z, ry: -a + Math.PI / 4 + Math.PI / 2 })); }
-  for (const y of [0.32, 0.68]) for (let i = 0; i < 16; i++) { const a0 = (i / 16) * Math.PI * 2, a1 = ((i + 1) / 16) * Math.PI * 2, am = (a0 + a1) / 2; if (Math.abs(wrapA(am - Math.PI / 2)) < 0.62) continue; const len = 2 * RF * Math.sin((a1 - a0) / 2); S.add(part(rbox(len, 0.1, 0.06, 0.02), 0xfff6ea, { x: Math.cos(am) * (RF - 0.08), y, z: Math.sin(am) * (RF - 0.08), ry: -am + Math.PI / 2, ol: 0.6 })); }
+  for (const y of [0.32, 0.68]) for (let i = 0; i < 24; i++) { const a0 = (i / 24) * Math.PI * 2, a1 = ((i + 1) / 24) * Math.PI * 2, am = (a0 + a1) / 2; if (Math.abs(wrapA(am - Math.PI / 2)) < 0.62) continue; const len = 2 * RF * Math.sin((a1 - a0) / 2); S.add(part(rbox(len, 0.1, 0.06, 0.02), 0xfff6ea, { x: Math.cos(am) * (RF - 0.08), y, z: Math.sin(am) * (RF - 0.08), ry: -am + Math.PI / 2, ol: 0.6 })); }
   // a little cottage at the back
   const H = new THREE.Group(); H.position.set(1.5, 0, -RF - 3.6);
   H.add(part(rbox(5.2, 3, 3.6, 0.2), 0xffe2ec, { y: 1.5 }));
@@ -358,12 +448,12 @@ function buildYard(scene) {
   const hs = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTex("💞"), transparent: true })); hs.position.set(0, 2.2, -1.1); hs.scale.setScalar(1); hs.raycast = () => {}; N.add(hs);
   S.add(N);
   // a little pond with a duck float
-  const pond = part(pill(1.7, 1.7, 0.08, 0.03), 0x8fd8ff, { x: 5.6, y: 0.04, z: -3.4, sz: 0.7, ol: 0.8 }); S.add(pond);
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; S.add(part(ball(0.22, 8, 6), 0xd8d0c8, { x: 5.6 + Math.cos(a) * 1.75, y: 0.06, z: -3.4 + Math.sin(a) * 1.25, sy: 0.5, ol: 0.6 })); }
-  S.add(part(new THREE.SphereGeometry(0.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0x5fbf5a, { x: 5.0, y: 0.06, z: -3.6, sy: 0.15, ol: 0.5 }));
+  const pond = part(pill(1.7, 1.7, 0.08, 0.03), 0x8fd8ff, { x: 8, y: 0.04, z: -5.2, sz: 0.7, ol: 0.8 }); S.add(pond);
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI * 2; S.add(part(ball(0.22, 8, 6), 0xd8d0c8, { x: 8 + Math.cos(a) * 1.75, y: 0.06, z: -5.2 + Math.sin(a) * 1.25, sy: 0.5, ol: 0.6 })); }
+  S.add(part(new THREE.SphereGeometry(0.4, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), 0x5fbf5a, { x: 7.4, y: 0.06, z: -5.4, sy: 0.15, ol: 0.5 }));
   // trees + flower beds outside the fence
   for (let i = 0; i < 14; i++) { const a = (i / 14) * Math.PI * 2 + 0.2; if (Math.abs(wrapA(a - Math.PI / 2)) < 0.8 || Math.abs(wrapA(a + Math.PI / 2 - 0.1)) < 0.4) continue; const r = RF + rnd(2.5, 5); const x = Math.cos(a) * r, z = Math.sin(a) * r; S.add(part(capsule(0.22, 1.2), 0xb07a4a, { x, y: 0.8, z })); S.add(part(ball(1.2, 14, 10), pick([0x7fd36a, 0x8fe07a, 0xffb3d1, 0x6cc85a]), { x, y: 2.5, z })); S.add(part(ball(0.8, 12, 8), pick([0x8fe07a, 0xa0e88a, 0xffc8de]), { x: x + 0.6, y: 2.0, z: z + 0.3 })); }
-  for (let i = 0; i < 40; i++) { const a = rnd(0, 6.28); if (Math.abs(wrapA(a - Math.PI / 2)) < 0.6) continue; const r = RF - rnd(0.35, 0.7); S.add(part(ball(0.12, 8, 6), pick([0xff86b3, 0xffe066, 0xffffff, 0xc99cff, 0xff9a3c]), { x: Math.cos(a) * r, y: 0.14, z: Math.sin(a) * r, ol: 0.5 })); }
+  for (let i = 0; i < 60; i++) { const a = rnd(0, 6.28); if (Math.abs(wrapA(a - Math.PI / 2)) < 0.6) continue; const r = RF - rnd(0.35, 0.7); S.add(part(ball(0.12, 8, 6), pick([0xff86b3, 0xffe066, 0xffffff, 0xc99cff, 0xff9a3c]), { x: Math.cos(a) * r, y: 0.14, z: Math.sin(a) * r, ol: 0.5 })); }
   // pet beds and a food station by the cottage
   for (const [x, c] of [[-2.6, 0x9ad8ff], [-1.2, 0xffb3d1]]) S.add(part(pill(0.6, 0.55, 0.18, 0.08), c, { x, y: 0.09, z: -RF + 1.5 }));
   S.add(part(rbox(0.9, 0.5, 0.5, 0.1), 0xffd23f, { x: 3.4, y: 0.25, z: -RF + 1.4 }));

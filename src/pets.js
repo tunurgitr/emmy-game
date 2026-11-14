@@ -8,15 +8,19 @@
 //  appears! 36 kinds of pets across 10 rarities (lots of chickens).
 //
 //  Pets never get sad or sick: when a need runs low they just think about
-//  it in a little bubble (🍎 🎾 🫧 💤).
+//  it in a little bubble (🍎 🎾 🫧 💤). And they love you SO much: they run
+//  over to see you, follow you around, and come running when you call.
+//  You walk around the yard as your own little person (👕 My look).
+//  Pets are yours forever — there's no way to give one away.
 // ==========================================================================
 import "./nozoom.js";
 import { createYard } from "./pet3d/yard.js";
 import { thumb } from "./pet3d/models.js";
+import { LOOK, DEFAULT_LOOK, ONESIE_NAMES, avatarPreview } from "./pet3d/avatar.js";
 import { RARITIES, SPECIES, SPECIES_BY_ID as SP, speciesOfRarity, FOODS, HATS, TRICKS, ADOPT_PRICE, PET_NAMES } from "./pet3d/catalog.js";
 import { SFX, speak, audio, setMuted, music, setMusic, startMusic } from "./pet3d/audio.js";
 
-const KEY = "emmy.pets.save.v1", YARD_MAX = 14, PET_MAX = 40, LOVE_LVL = 3, LOVE_REST = 3 * 60e3;
+const KEY = "emmy.pets.save.v1", LOOK_KEY = "emmy.pets.avatar", YARD_MAX = 16, PET_MAX = 80, LOVE_LVL = 3, LOVE_REST = 3 * 60e3;
 const $ = (id) => document.getElementById(id);
 const rnd = (a, b) => a + Math.random() * (b - a), pick = (a) => a[Math.floor(Math.random() * a.length)];
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -27,6 +31,8 @@ const NEEDS = [
   { k: "energy", ic: "💤", name: "Energy", col: "#9a6bff", rate: 1 / 55, act: "nap" },
 ];
 const xpNeed = (l) => 25 + l * 15;
+const LOVE = ["💕 {n} loves you SO much!", "🥰 {n} gave you the biggest snuggle!", "💖 {n} thinks you're the best person ever!", "😍 {n} is so happy you're here!", "💗 {n} wants to be with you forever!", "🤗 Hug attack! {n} loves you!", "💞 {n}'s heart is full of love for you!", "😘 {n} gave you a little kiss!"];
+const loveLine = (p) => pick(LOVE).replace("{n}", esc(p.name));
 const rarOf = (p) => RARITIES[SP[p.sp].rar];
 const chip = (r) => `<span class="rarchip ${r.shine || ""}" style="--rc:${r.color}">${r.name}</span>`;
 const heartsTxt = (l) => "❤️".repeat(l) + "🤍".repeat(10 - l);
@@ -43,6 +49,7 @@ function save() { clearTimeout(saveT); saveT = setTimeout(saveNow, 300); }
 addEventListener("pagehide", saveNow); document.addEventListener("visibilitychange", () => document.hidden && saveNow());
 // while you were away, needs drift down slowly — but never all the way
 { const el = Math.min(8 * 3600, Math.max(0, (Date.now() - S.last) / 1000)); for (const p of S.pets) for (const n of NEEDS) p[n.k] = Math.max(Math.min(p[n.k], 25), p[n.k] - (el * n.rate) / 3); }
+let LOOK_NOW = (() => { try { return { ...DEFAULT_LOOK, ...JSON.parse(localStorage.getItem(LOOK_KEY) || "{}") }; } catch { return { ...DEFAULT_LOOK }; } })();
 const byId = (uid) => S.pets.find((p) => p.uid === uid);
 const outside = () => S.pets.filter((p) => !p.inside);
 
@@ -96,7 +103,8 @@ $("nameClose").onclick = () => nameDone && nameDone($("nameInput").value);
 let cur = null, busy = null, strokes = 0, moodT = 0, scrubs = 0, popKind = null;
 const hud = $("hud");
 const yard = createYard($("view"), {
-  onTap(uid) { if (busy) return; if (cur === uid) { const p = byId(uid); speak(SP[p.sp].voice, p.baby); yard.hearts(uid, 2); p.fun = Math.min(100, p.fun + 1); renderPanel(); return; } select(uid); },
+  onTap(uid) { if (busy) return; if (cur === uid) { const p = byId(uid); speak(SP[p.sp].voice, p.baby); yard.hearts(uid, 4); yard.gesture("hug", 1); p.fun = Math.min(100, p.fun + 1); if (Math.random() < 0.5) toast(loveLine(p), 2000); renderPanel(); return; } select(uid); },
+  onVisit(uid, called) { const p = byId(uid); if (!p) return; p.fun = Math.min(100, p.fun + 2); if (Date.now() - (p.lastVisit || 0) > 20000) { p.lastVisit = Date.now(); addXp(p, 2); if (!called && !busy && !cur && Math.random() < 0.45) toast(loveLine(p), 2200); } if (Math.random() < 0.5) speak(SP[p.sp].voice, p.baby); save(); },
   onPet(uid) {
     if (busy) return; const p = byId(uid); if (!p) return; strokes++;
     p.fun = Math.min(100, p.fun + 3); addXp(p, 1.5);
@@ -112,7 +120,7 @@ const yard = createYard($("view"), {
   },
   onCoin() { addCoins(5); toast("🐾 +5 paw coins!", 1400); },
   onBg() { if (cur && !busy) deselect(); },
-});
+}, LOOK_NOW);
 yard.start();
 for (const p of outside()) yard.add(p);
 setTimeout(() => $("loading").remove(), 350);
@@ -128,17 +136,17 @@ function deselect() { cur = null; closePop(); yard.deselect(); hud.classList.rem
 //  Bonding
 // --------------------------------------------------------------------------
 function addXp(p, n) {
-  if (p.lvl >= 10) return; p.xp += n;
+  if (p.lvl >= 10) return; p.xp += n * 1.25; // pets bond with you fast — they love you!
   while (p.lvl < 10 && p.xp >= xpNeed(p.lvl)) { p.xp -= xpNeed(p.lvl); p.lvl++; levelUp(p); }
   if (p.lvl >= 10) p.xp = 0;
 }
 function levelUp(p) {
   const bonus = 10 * p.lvl; SFX.level(); confetti(70); yard.sparkle(p.uid, 14); yard.hearts(p.uid, 8);
   const tr = TRICKS.find((t) => t.lvl === p.lvl);
-  let msg = `💖 Bond level ${p.lvl}! ${esc(p.name)} loves you so much! +${bonus}🪙`;
+  let msg = `💖 ${p.lvl} love hearts! ${esc(p.name)} loves you more than ever! +${bonus}🪙`;
   if (tr) msg += `<br>${tr.emo} New trick: <b>${tr.name}</b>!`;
   if (p.lvl === LOVE_LVL) msg += `<br>💞 ${esc(p.name)} can visit the Love Nest now!`;
-  if (p.lvl === 10) msg = `🏆 MAX BOND! ${esc(p.name)} is your best friend forever! +${bonus}🪙`;
+  if (p.lvl === 10) msg = `🏆 10 HEARTS! ${esc(p.name)} loves you to the moon and back — best friends forever! +${bonus}🪙`;
   setTimeout(() => toast(msg, 4200), 200);
   S.coins += bonus; renderTop(); bump("coinsPill");
   if (p.baby && p.lvl >= 2) setTimeout(() => growUp(p), 1500);
@@ -173,7 +181,7 @@ $("pActs").innerHTML = ACTS.map(([id, e, n]) => `<button data-act="${id}"><span>
 $("pNeeds").innerHTML = NEEDS.map((n) => `<div class="need" title="${n.name}"><span class="ic">${n.ic}</span><div class="bar"><i id="nd-${n.k}" style="background:${n.col}"></i></div></div>`).join("");
 function renderPanel() {
   const p = byId(cur); if (!p) return; const sp = SP[p.sp], r = rarOf(p);
-  $("pName").innerHTML = `${esc(p.name)}${p.baby ? " <small>🍼 baby</small>" : ""}${p.shiny ? " <small>✨</small>" : ""} <small>✏️</small>`;
+  $("pName").innerHTML = `${esc(p.name)}${p.baby ? " <small>🍼 baby</small>" : ""}${p.shiny ? " <small>✨</small>" : ""}${p.follow ? " <small>🐾 following you</small>" : ""} <small>✏️</small>`;
   $("pMeta").innerHTML = `${sp.emo} ${sp.name} ${chip(r)} <span class="hearts">${heartsTxt(p.lvl)}</span>`;
   $("pXp").style.width = (p.lvl >= 10 ? 100 : (p.xp / xpNeed(p.lvl)) * 100) + "%";
   for (const n of NEEDS) $("nd-" + n.k).style.width = Math.max(4, p[n.k]) + "%";
@@ -190,7 +198,7 @@ $("pPop").addEventListener("click", (e) => { const b = e.target.closest("button"
   if (b.dataset.hat != null) { p.hat = b.dataset.hat || null; SFX.pop(); yard.rebuild(p); yard.sparkle(p.uid, 6); save(); return openPop("dress-x", dressHtml(p)), (popKind = "dress"); }
   if (b.dataset.more === "rename") { closePop(); return renamePet(); }
   if (b.dataset.more === "inside") { closePop(); return sendInside(p); }
-  if (b.dataset.more === "farm") { closePop(); return farmAsk(p); }
+  if (b.dataset.more === "follow") { closePop(); return toggleFollow(p); }
   if (b.dataset.more === "shop") { closePop(); return openShop(); }
 });
 function doAct(id) {
@@ -198,7 +206,7 @@ function doAct(id) {
   if (id === "feed") return openPop("feed", FOODS.map((f) => `<button data-food="${f.id}"><span>${f.emo}</span>${f.name}</button>`).join(""));
   if (id === "tricks") return openPop("tricks", TRICKS.map((t) => `<button data-trick="${t.id}" ${p.lvl < t.lvl ? "disabled" : ""}><span>${p.lvl < t.lvl ? "🔒" : t.emo}</span>${t.name}${p.lvl < t.lvl ? `<small>${t.lvl}❤️</small>` : ""}</button>`).join(""));
   if (id === "dress") return openPop("dress", dressHtml(p));
-  if (id === "more") return openPop("more", `<button data-more="rename"><span>✏️</span>New name</button><button data-more="inside"><span>🏠</span>Go inside</button><button data-more="shop"><span>🎀</span>Boutique</button><button data-more="farm"><span>🚜</span>Sunny Farm</button>`);
+  if (id === "more") return openPop("more", `<button data-more="follow"><span>🐾</span>${p.follow ? "Stop following" : "Follow me!"}</button><button data-more="rename"><span>✏️</span>New name</button><button data-more="inside"><span>🏠</span>Go inside</button><button data-more="shop"><span>🎀</span>Boutique</button>`);
   closePop();
   if (id === "play") return play(p); if (id === "bath") return bath(p); if (id === "walk") return walk(p); if (id === "nap") return nap(p);
 }
@@ -262,19 +270,23 @@ async function renamePet() {
 function sendInside(p) {
   p.inside = true; yard.remove(p.uid); thoughts.delete(p.uid); deselect(); toast(`🏠 ${esc(p.name)} went inside for a cozy rest. Find them in 🐾 My Pets!`, 3000); renderTop(); save();
 }
-function farmAsk(p) {
-  openModal(`<h2>🚜 Sunny Farm?</h2><div class="bigpic" style="--rc:${rarOf(p).color}">${pic(p.sp, p.look, 220)}</div>
-    <p class="sub">${esc(p.name)} would go live at Sunny Farm with lots of friends and big green fields. They'll be super happy there — but they won't come back to your yard. Your Pet Book still remembers them!</p>
-    <div class="col"><button class="act b-green" data-close>💕 No, ${esc(p.name)} stays with me!</button><button class="act b-peach" id="farmYes">🚜 Yes, go to Sunny Farm</button></div>`, { cls: "small" });
-  $("farmYes").onclick = () => { closeModal(); yard.sparkle(p.uid, 12); setTimeout(() => { S.pets = S.pets.filter((x) => x !== p); yard.remove(p.uid); thoughts.delete(p.uid); deselect(); renderTop(); save(); toast(`🚜 ${esc(p.name)} waved bye-bye and ran off to play at Sunny Farm! 💕`, 3200); }, 500); };
+function toggleFollow(p) {
+  p.follow = !p.follow; save(); renderPanel();
+  if (p.follow) { deselect(); yard.hearts(p.uid, 5); speak(SP[p.sp].voice, p.baby); toast(`🐾 ${esc(p.name)} will follow you everywhere! They love being with you!`, 2800); }
+  else toast(`🌳 ${esc(p.name)} will play in the yard (and still visit you lots!)`, 2400);
 }
-
+function callPets() {
+  if (busy) return; if (cur) deselect(); yard.callPets(); SFX.win(); setTimeout(() => SFX.heart(), 300);
+  toast("📣 Here, pets! Everybody came running to love you! 💕", 2400);
+}
 // --------------------------------------------------------------------------
 //  🏠 Adoption Center
 // --------------------------------------------------------------------------
-const ADOPT_W = [45, 28, 15, 8, 4];
+const ADOPT_W = [42, 26, 15, 9, 5, 3];
 function rollAdopt() {
   const list = []; for (let i = 0; i < 4; i++) { let x = Math.random() * 100, r = 0; while (x > ADOPT_W[r]) x -= ADOPT_W[r++]; const sp = pick(speciesOfRarity(r)); list.push({ sp: sp.id, look: Math.floor(Math.random() * sp.looks.length), shiny: Math.random() < 0.03 }); }
+  // Emmy's favorites (an elephant or a cassowary) show up most of the time
+  if (Math.random() < 0.7 && !list.some((a) => a.sp === "elephant" || a.sp === "cassowary")) list[2] = { sp: pick(["elephant", "cassowary"]), look: 0, shiny: Math.random() < 0.05 };
   if (!list.some((a) => a.sp.includes("chicken"))) list[3] = { sp: pick(["chicken", "chicken", "bootchicken"]), look: Math.floor(Math.random() * 3) % 2, shiny: false }; // always a chicken!
   S.adopt = list; save();
 }
@@ -287,7 +299,7 @@ function openAdopt() {
     <div class="cards">${S.adopt.map((a, i) => { const sp = SP[a.sp], r = RARITIES[sp.rar], c = priceOf(a); return `<div class="card" style="cursor:default">${S.discovered.includes(a.sp) ? "" : `<span class="tag">NEW!</span>`}${a.shiny ? `<span class="tag l">✨ sparkly</span>` : ""}
       <div class="pic" style="--rc:${r.color}">${pic(a.sp, a.look)}</div><h3>${sp.name}</h3>${chip(r)}<div class="sm">${sp.blurb}</div>
       <button class="act b-blue" data-adopt="${i}" ${S.coins < c || full ? "disabled" : ""}>🪙 ${c}</button></div>`; }).join("")}</div>
-    <p class="sub" style="margin-top:12px">${full ? `Wow, you have ${PET_MAX} pets! That's a full house 💕` : "Rarer pets cost more coins. Earn coins by taking care of your pets!"}</p>
+    <p class="sub" style="margin-top:12px">${full ? `Wow, you have ${PET_MAX} pets who all love you! Your home is full of love 💕` : "Rarer pets cost more coins. Earn coins by taking care of your pets!"}</p>
     <button class="act b-white" id="adoptNew">🔄 Meet different pets</button>`, { cls: "wide" });
   $("mbody").querySelectorAll("[data-adopt]").forEach((b) => (b.onclick = () => adopt(+b.dataset.adopt)));
   $("adoptNew").onclick = () => { rollAdopt(); SFX.whoosh(); openAdopt(); };
@@ -332,7 +344,7 @@ function makeBaby(a, b) {
   const ra = SP[a.sp].rar, rb = SP[b.sp].rar, top = Math.max(ra, rb);
   const surprise = Math.min(0.42, Math.max(0.12, (a.sp === b.sp ? 0.2 : 0.15) + (a.lvl + b.lvl - 6) * 0.012));
   let sp, look;
-  if (top < 9 && Math.random() < surprise) { const pool = speciesOfRarity(top + 1), fresh = pool.filter((s) => !S.discovered.includes(s.id)); sp = (fresh.length && Math.random() < 0.7 ? pick(fresh) : pick(pool)).id; }
+  if (top < 11 && Math.random() < surprise) { const pool = speciesOfRarity(top + 1), fresh = pool.filter((s) => !S.discovered.includes(s.id)); sp = (fresh.length && Math.random() < 0.7 ? pick(fresh) : pick(pool)).id; }
   else sp = Math.random() < 0.5 ? a.sp : b.sp;
   const same = [a, b].filter((p) => p.sp === sp); look = same.length ? pick(same).look : Math.floor(Math.random() * SP[sp].looks.length);
   const shiny = Math.random() < ((a.shiny || b.shiny) ? 0.25 : 0.05);
@@ -377,7 +389,7 @@ function openPets() {
   const out = outside(), ins = S.pets.filter((p) => p.inside);
   const card = (p) => `<div class="card" data-pet="${p.uid}">${p.shiny ? `<span class="tag l">✨</span>` : ""}${p.baby ? `<span class="tag">🍼</span>` : ""}<div class="pic" style="--rc:${rarOf(p).color}">${pic(p.sp, p.look)}</div><h3>${esc(p.name)}</h3><div class="sm">${SP[p.sp].name}</div><div class="hearts" style="font-size:11px">${heartsTxt(p.lvl)}</div>
     ${p.inside ? `<button class="act b-green" data-out="${p.uid}" ${out.length >= YARD_MAX ? "disabled" : ""}>🌳 Come outside</button>` : `<button class="act b-white" data-in="${p.uid}">🏠 Go inside</button>`}</div>`;
-  openModal(`<h2>🐾 My Pets</h2><p class="sub">You have ${S.pets.length} pet${S.pets.length === 1 ? "" : "s"}! Tap one to cuddle it.</p>
+  openModal(`<h2>🐾 My Pets</h2><p class="sub">You have ${S.pets.length} pet${S.pets.length === 1 ? "" : "s"}, and every single one loves you SO much! Tap one to cuddle it.</p>
     <div class="rgroup">🌳 In the yard (${out.length}/${YARD_MAX})</div><div class="cards">${out.map(card).join("") || `<p class="sub">Nobody outside right now.</p>`}</div>
     ${ins.length ? `<div class="rgroup">🏠 Resting inside (${ins.length})</div><div class="cards">${ins.map(card).join("")}</div>` : ""}`, { cls: "wide" });
   $("mbody").querySelectorAll("[data-pet]").forEach((c) => (c.onclick = (e) => {
@@ -395,6 +407,8 @@ function renderTop() { $("coinsPill").textContent = `🪙 ${S.coins}`; $("petsPi
 $("adoptBtn").onclick = () => !busy && openAdopt();
 $("nestBtn").onclick = () => !busy && openNest();
 $("shopBtn").onclick = () => !busy && openShop();
+$("callBtn").onclick = () => callPets();
+$("lookBtn").onclick = () => !busy && openLook();
 $("bookPill").onclick = () => !busy && openBook();
 $("petsPill").onclick = () => !busy && openPets();
 const muteBtn = $("mute"), musicBtn = $("musicBtn");
@@ -411,10 +425,30 @@ $("resetBtn").onclick = () => {
 };
 
 // --------------------------------------------------------------------------
+//  👕 My look — you, in a cozy animal onesie
+// --------------------------------------------------------------------------
+let preview = null;
+const LOOK_LABEL = { skin: "Skin", hair: "Hair color", color: "Onesie / outfit color", shoes: "Shoes", onesie: "Onesie", hairStyle: "Hair style (shows without a onesie)", bottom: "Bottoms (without a onesie)", eyes: "Eyes", extra: "Extra" };
+function openLook() {
+  const sw = (k) => `<div class="lookrow"><span class="lbl">${LOOK_LABEL[k]}</span>${LOOK[k].map((c) => `<button class="swatch ${LOOK_NOW[k] === c ? "sel" : ""}" data-k="${k}" data-v="${c}" style="background:#${c.toString(16).padStart(6, "0")}"></button>`).join("")}</div>`;
+  const ch = (k, names = {}) => `<div class="lookrow"><span class="lbl">${LOOK_LABEL[k]}</span>${LOOK[k].map((v) => `<button class="chip ${LOOK_NOW[k] === v ? "sel" : ""}" data-k="${k}" data-v="${v}">${names[v] || v}</button>`).join("")}</div>`;
+  openModal(`<h2>👕 My look</h2><p class="sub">This is you! Pick a cozy onesie and make it yours.</p><canvas class="lookpreview" id="lookCv"></canvas>
+    ${ch("onesie", ONESIE_NAMES)}${sw("color")}${sw("skin")}${sw("hair")}${ch("hairStyle", { bob: "Bob", pigtails: "Pigtails", long: "Long", bun: "Bun", short: "Short", curly: "Curly" })}
+    ${ch("eyes", { sparkle: "✨ Sparkly", happy: "😊 Happy", lashes: "💁 Lashes" })}${ch("extra", { none: "None", glasses: "👓 Glasses", bow: "🎀 Bow", flower: "🌼 Flower", freckles: "Freckles" })}${ch("bottom", { pants: "Pants", shorts: "Shorts", skirt: "Skirt" })}${sw("shoes")}
+    <div style="margin-top:12px"><button class="act b-pink" data-close>💖 Looking good!</button></div>`, { onClose: () => { preview && preview.stop(); preview = null; } });
+  preview = avatarPreview($("lookCv")); preview.set(LOOK_NOW);
+  $("mbody").querySelectorAll("[data-k]").forEach((b) => (b.onclick = () => {
+    const k = b.dataset.k, v = ["skin", "hair", "color", "shoes"].includes(k) ? +b.dataset.v : b.dataset.v; LOOK_NOW = { ...LOOK_NOW, [k]: v };
+    try { localStorage.setItem(LOOK_KEY, JSON.stringify(LOOK_NOW)); } catch {}
+    $("mbody").querySelectorAll(`[data-k="${k}"]`).forEach((x) => x.classList.toggle("sel", x === b)); preview && preview.set(LOOK_NOW); yard.setLook(LOOK_NOW); SFX.pop();
+  }));
+}
+
+// --------------------------------------------------------------------------
 //  First visit: pick your very first pet (and a chicken tags along!)
 // --------------------------------------------------------------------------
 function welcome() {
-  const STARTERS = ["puppy", "kitty", "bunny", "chicken"];
+  const STARTERS = ["puppy", "kitty", "bunny", "chicken", "elephant", "cassowary"];
   openModal(`<div class="namebox"><div class="big">🐾</div></div><h2>Welcome to Pet Pals!</h2><p class="sub">A cozy backyard full of cuddly pets. Pick your very first pet!</p>
     <div class="cards">${STARTERS.map((id) => `<div class="card" data-start="${id}"><div class="pic" style="--rc:${RARITIES[0].color}">${pic(id)}</div><h3>${SP[id].name}</h3><div class="sm">${SP[id].blurb}</div></div>`).join("")}</div>`, { cls: "wide", onClose: () => { if (!S.started) setTimeout(welcome, 200); } });
   $("mbody").querySelectorAll("[data-start]").forEach((c) => (c.onclick = async () => {
@@ -424,6 +458,7 @@ function welcome() {
     const buddyId = id === "chicken" ? "bunny" : "chicken", buddy = newPet(buddyId, buddyId === "chicken" ? 1 : 0, { name: buddyId === "chicken" ? "Nugget" : "Pudding" }); S.pets.push(buddy); discover(buddyId);
     yard.add(buddy); welcomePet(p, false);
     setTimeout(() => { yard.sparkle(buddy.uid, 10); speak(SP[buddyId].voice); toast(`${SP[buddyId].emo} ${buddy.name} the ${SP[buddyId].name.toLowerCase()} came along too! Now ${esc(name)} has a best friend!`, 4200); }, 2600);
+    setTimeout(() => toast("👕 Tap <b>My look</b> to dress up as YOU — then walk around with the joystick or by tapping the grass!", 4200), 7200);
     save();
   }));
 }
@@ -434,6 +469,6 @@ if (!S.started) welcome();
 window.__pets = {
   get state() { return S; }, yard, select, deselect, byId, newPet, addXp, discover, save: saveNow,
   feed: (food = "kibble") => feed(byId(cur), food), play: () => play(byId(cur)), nap: () => nap(byId(cur)), walk: () => walk(byId(cur)), bath: () => bath(byId(cur)), trick: (id) => trick(byId(cur), id),
-  breed: (a, b) => breed(byId(a), byId(b)), openAdopt, openNest, openShop, openBook, openPets, closeModal, get busy() { return busy; },
+  breed: (a, b) => breed(byId(a), byId(b)), callPets, openLook, toggleFollow: (uid) => toggleFollow(byId(uid)), thumb, openAdopt, openNest, openShop, openBook, openPets, closeModal, get busy() { return busy; },
   CATALOG: { SPECIES, RARITIES, FOODS, HATS, TRICKS },
 };

@@ -106,7 +106,17 @@
     .royalshine { background: linear-gradient(100deg, #e0283a 20%, #ffd23f 45%, #ff6f9a 55%, #e0283a 80%) !important; background-size: 250% 100% !important; animation: shine 2.4s linear infinite; }
     .cosmicshine { background: linear-gradient(100deg, #2a2680 20%, #8a7aff 45%, #ffffff 50%, #5a4ad6 60%, #2a2680 80%) !important; background-size: 250% 100% !important; animation: shine 2.6s linear infinite; }
     .infinityshine { background: linear-gradient(90deg, #ff5d8f, #ffb347, #ffe066, #7cffb0, #6ec6ff, #b18cff, #ff5d8f) !important; background-size: 300% 100% !important; animation: shine 1.6s linear infinite; color: var(--ink) !important; }
+    .magicshine { background: linear-gradient(100deg, #9a3cff 20%, #ff9ef0 45%, #ffffff 50%, #c94cff 60%, #9a3cff 80%) !important; background-size: 250% 100% !important; animation: shine 2.2s linear infinite; }
+    .diamondshine { background: linear-gradient(100deg, #7fe3ff 15%, #ffffff 40%, #d8f6ff 50%, #ffffff 58%, #7fe3ff 85%) !important; background-size: 250% 100% !important; animation: shine 1.4s linear infinite; color: var(--ink) !important; box-shadow: 0 0 8px #bff0ff; }
     .heavenshine { background: linear-gradient(100deg, #bfe8ff 20%, #ffffff 45%, #fff3b0 55%, #bfe8ff 80%) !important; background-size: 250% 100% !important; animation: shine 2s linear infinite; color: var(--ink) !important; box-shadow: 0 0 10px #fff3b0; }
+    /* my look */
+    .lookpreview { display: block; width: 100%; height: 250px; border-radius: 20px; background: radial-gradient(circle at 50% 40%, #fff, #ffe0ee); margin-bottom: 8px; border: 3px solid var(--ink); }
+    .lookrow { display: flex; flex-wrap: wrap; gap: 7px; justify-content: center; margin: 5px 0; align-items: center; }
+    .lookrow .lbl { width: 100%; text-align: left; font-size: 14px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+    .swatch { width: 36px; height: 36px; border-radius: 50%; border: 3px solid var(--ink); cursor: pointer; }
+    .swatch.sel { box-shadow: 0 0 0 4px var(--pink); }
+    .chip { font-weight: 700; font-size: 14px; padding: 6px 12px; border-radius: 999px; border: 3px solid var(--ink); background: #fff; cursor: pointer; text-transform: capitalize; }
+    .chip.sel { background: var(--pinkl); box-shadow: 0 0 0 3px var(--pink); }
     /* names */
     .namebox .big { font-size: 64px; line-height: 1; }
     .bigpic { width: 170px; height: 170px; margin: 4px auto 6px; border-radius: 50%; background: radial-gradient(circle at 45% 35%, #fff, #ffe6f0); border: 5px solid var(--rc, #ccc); box-shadow: 0 0 0 3px var(--ink); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 80px; }
@@ -121,7 +131,7 @@
     #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 35; width: 100%; height: 100%; }
     #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; background: linear-gradient(160deg, #ffe6f2, #cfeeff); z-index: 50; font-weight: 700; font-size: 22px; }
     #loading .d { font-size: 76px; animation: hop 1s ease-in-out infinite; } @keyframes hop { 50% { transform: translateY(-18px) scale(1.05, .95); } }
-    @media (max-width: 600px) { .pill { font-size: 14px; padding: 4px 9px; } .ghost { font-size: 13px; padding: 4px 9px; } #toast { top: calc(max(10px, env(safe-area-inset-top)) + 92px); font-size: 14px; } .cards { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } .card .pic { width: 92px; height: 92px; } #homeBar button.act { font-size: 15px; padding: 8px 11px; } }
+    @media (max-width: 600px) { #hint { white-space: normal; width: 94vw; text-align: center; font-size: 11px; } .pill { font-size: 14px; padding: 4px 9px; } .ghost { font-size: 13px; padding: 4px 9px; } #toast { top: calc(max(10px, env(safe-area-inset-top)) + 92px); font-size: 14px; } .cards { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } .card .pic { width: 92px; height: 92px; } #homeBar button.act { font-size: 14px; padding: 7px 9px; } #homeBar { gap: 6px; } }
   </style>
 </head>
 <body>
@@ -131,6 +141,7 @@
     <div class="topbar">
       <div class="left">
         <a class="ghost" href="index.html">← Games</a>
+        <button class="ghost" id="lookBtn">👕 My look</button>
         <button class="ghost" id="resetBtn">↻ Start over</button>
       </div>
       <div class="right">
@@ -142,11 +153,12 @@
       </div>
     </div>
     <div id="homeBar">
+      <button class="act b-gold" id="callBtn">📣 Here, pets!</button>
       <button class="act b-blue" id="adoptBtn">🏠 Adopt</button>
       <button class="act b-pink" id="nestBtn">💞 Love Nest</button>
       <button class="act b-purple" id="shopBtn">🎀 Boutique</button>
     </div>
-    <div id="hint">🐾 Tap a pet to cuddle • drag to look around • tap 🪙 paw coins!</div>
+    <div id="hint">🐾 Tap a pet to cuddle • walk with the joystick, arrow keys or by tapping the grass</div>
     <div id="panel">
       <div class="ptop">
         <div class="who">

@@ -42,14 +42,15 @@ Notes that save time:
   `buyBag(id)`/`openBag(id)`, `closeOpen`, `playGame(id)`/`closeGame`, `openBook`, `zoomTo(id)`). `opener.ctrl.open()` pops a box, `game.poke()` taps
   the open clicker. Seed `emmy.pizza.save.v1` with `{"name":"Emmy"}` to skip the name prompt.
 - `pets.html` exposes `window.__pets` (`state`, `yard`, `select(uid)`/`deselect`, `feed(food)`/`play`/`nap`/`walk`/`bath`/`trick(id)` on the
-  selected pet, `breed(uidA, uidB)`, `openAdopt`/`openNest`/`openShop`/`openBook`/`openPets`/`closeModal`, `newPet`, `addXp`, `busy`, `CATALOG`). A fresh
+  selected pet, `breed(uidA, uidB)`, `callPets`, `toggleFollow(uid)`, `openLook`, `openAdopt`/`openNest`/`openShop`/`openBook`/`openPets`/`closeModal`, `newPet`, `addXp`, `thumb(speciesId)`, `busy`, `CATALOG`;
+  `yard.me` is you — set `me.tx`/`me.tz` to walk somewhere). A fresh
   profile opens the pick-your-first-pet welcome; seed `emmy.pets.save.v1` with `{"v":1,"started":true,...}` to skip it. The walk lasts 20 game-seconds,
   which is much longer in real time under headless SwiftShader — use generous timeouts.
 - `game.html` opens the character picker over everything on a fresh profile; click
   `.avatar-opt` first or later clicks get intercepted.
 - Seed or inspect progress through `localStorage` — every key is namespaced `emmy.*`
   (`emmy.fidget.save.v2`, `emmy.arcade.save.v2.<mode>`, `emmy.arcade.mode`,
-  `emmy.arcade.avatar`, `emmy.dumpling.save.v1`, `emmy.dumpling.avatar`, `emmy.dumpling.music`, `emmy.blindbag.save.v1`, `emmy.blindbag.avatar`, `emmy.blindbag.voices`, `emmy.blindbag.voicepref`, `emmy.blindbag.music`, `emmy.pizza.save.v1`, `emmy.pizza.avatar`, `emmy.pizza.music`, `emmy.pets.save.v1`, `emmy.pets.music`, plus `emmy.muted` / `emmy.music` / `emmy.meterHidden` / `emmy.no3d`).
+  `emmy.arcade.avatar`, `emmy.dumpling.save.v1`, `emmy.dumpling.avatar`, `emmy.dumpling.music`, `emmy.blindbag.save.v1`, `emmy.blindbag.avatar`, `emmy.blindbag.voices`, `emmy.blindbag.voicepref`, `emmy.blindbag.music`, `emmy.pizza.save.v1`, `emmy.pizza.avatar`, `emmy.pizza.music`, `emmy.pets.save.v1`, `emmy.pets.avatar`, `emmy.pets.music`, plus `emmy.muted` / `emmy.music` / `emmy.meterHidden` / `emmy.no3d`).
 - Kill the preview server when finished (`netstat -ano | grep :4173`, then `taskkill //F //PID <pid>`).
 
 ## Conventions

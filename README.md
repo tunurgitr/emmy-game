@@ -7,7 +7,7 @@ Six cheerful, [neal.fun](https://neal.fun)-style browser games for kids (built f
 - **🥟 Emmy's Dumpling Town** — walk around a 3D market square, buy mystery bamboo steamers, lift the lid to see which of **221 squishy dumplings** you got, squish them (slow rise!), pull them apart to see the filling… and buy a chicken.
 - **🛍️ Emmy's Blind Bag Town** — walk to silly stores, buy blind bags, tear them open and collect **269 toys** across nine series and nine rarities (with a secret chicken in every series) — and every series plays its own way. Hatch dino eggs, stretch slime, feed fish, give Glow-Up Faces a makeover, stock shelves for coins, keep chickens in your own yard, and hear every shopkeeper say hi to you by name.
 - **🍕 Emmy's Pizza Plus** — a tiny cartoon pizza plaza (cel-shaded, chunky outlines, everything has a face) where mystery pizza boxes hold **100 silly clicker games** across twenty rarities — from Pepperoni Popper to Pizza Cat Supreme.
-- **🐾 Emmy's Pet Pals** — a cozy backyard where you cuddle, feed, bathe, walk and nap the cutest pets, fill up their bond hearts, and visit the **💞 Love Nest** where a light from the sky brings a baby pet. **36 pets across 10 rarities** (lots of chickens).
+- **🐾 Emmy's Pet Pals** — a cozy backyard where you cuddle, feed, bathe, walk and nap the cutest pets, fill up their bond hearts, and visit the **💞 Love Nest** where a light from the sky brings a baby pet. **100 pets across 12 rarities** (lots of chickens — plus an elephant and a cassowary). Walk around as your own little person in a cozy animal onesie; your pets run over to love you.
 
 **▶ Play it live: https://tunurgitr.github.io/emmy-game/**
 
@@ -245,13 +245,16 @@ A tiny, cute 3D pizza plaza with a different look from the other towns: **cel sh
 
 ## 🐾 Emmy's Pet Pals
 
-A cozy one-screen backyard (same cel-shaded toon look as Pizza Plus) with a picket fence, a little cottage, a pond and the **💞 Love Nest** arch. No walking around — tap a pet and the camera snuggles in close.
+A cozy backyard (same cel-shaded toon look as Pizza Plus) with a picket fence, a little cottage, a pond and the **💞 Love Nest** arch. **You walk around it** — joystick on touch screens, arrow keys / WASD, or tap the grass — and tap a pet to walk over and snuggle in close.
+
+- **You, in a style all your own:** Pet Pals people are smooth "clay chibis" (soft shading, no outlines, giant heads) in a **cozy animal onesie** with the hood up — bunny, kitty, bear, chicken, frog, dino, unicorn or panda. **👕 My look** has a turning mirror: onesie, color, skin, hair color + style, eyes, glasses/bow/flower/freckles, bottoms and shoes. You even hold the leash on walkies.
+- **They love you SO much:** pets keep running over to visit you (more love hearts = more visits), say hi with hearts when you walk past, come running when you press **📣 Here, pets!**, and any pet can **🐾 Follow me** around the yard. Pets are yours forever — there's no way to give one away.
 
 - **Care, kept simple:** four gentle needs (🍎 Tummy · 🎾 Fun · 🫧 Clean · 💤 Energy) and big buttons: **Feed** (10 snacks — every pet has a ⭐ favorite to discover), **Play** (fetch!), **Bath** (rub to make bubbles, then a sparkly rinse), **Walk** (a short **20-second** trot down a flowery path — tap flowers, butterflies and coins, and say hi to the chickens), **Nap**, **Tricks** and **Dress up**. **Rub a pet with your finger to pet it.** Pets never get sad or sick — when a need runs low they just think about it in a little bubble.
 - **Bonding:** every bit of care fills **bond hearts up to 10 ❤️**, with coins at every level and new tricks to learn (Spin, Big Jump, Wiggle Dance, Roll Over, Super Flip). Babies grow up at 2 ❤️.
 - **💞 Love Nest:** two grown-up pets with 3 ❤️ walk to the nest, big hearts pop up over them, a **golden light beams down from the sky** and a baby pet appears. Babies are usually like a parent but can be a **surprise pet one rarity higher** (more bond hearts = better chance), sometimes ✨ sparkly.
-- **36 pets across 10 rarities** — Common · Uncommon · Rare · Super Rare · Epic · Legendary · Mythic · Cosmic · Rainbow · Heavenly — from Puppy, Kitty, Bunny and Chicken to Rain Boot Chicken, Capybara (orange hat included), Disco Chicken, Baby Dragon, Narwhal, Golden Chicken, Phoenix Chick, Mer-Kitty, Star Whale, Rainbow Chicken and **Angel Chicken**. Each one is a procedural 3D toy with its own voice.
-- **🏠 Adoption Center** (always at least one chicken), **🎀 Boutique** hats any pet can wear, **📖 Pet Book**, **🐾 My Pets** (up to 14 play in the yard; the rest rest inside), and 🐾 paw coins that pop up around the yard.
+- **100 pets across 12 rarities** — Common · Uncommon · Rare · Super Rare · Epic · Legendary · Mythic · Magical · Cosmic · Rainbow · Diamond · Heavenly — from Puppy, Kitty, Bunny, Chicken, Sheep, Turtle and Ladybug to **Elephant** and **Cassowary** (both starter picks too!), Tiger Cub, Octopus, Caterpillar, Jelly Slime, Super Chicken, Kitsune, Dragon Chicken, Wizard Cat, Candy Pony, Comet Kitty, Diamond Chicken and the Love Angel Kitty. Each one is a procedural 3D toy (patterned fur, shells, trunks, manes, tentacles, capes, fairy wings…) with its own voice.
+- **🏠 Adoption Center** (always at least one chicken), **🎀 Boutique** hats any pet can wear, **📖 Pet Book**, **🐾 My Pets** (up to 16 play in the yard; the rest rest inside), and 🐾 paw coins that pop up around the yard.
 
 ---
 ## 🎨 Design decisions
@@ -303,7 +306,7 @@ npm run preview  # preview the production build
 | `src/pizza3d/toon.js`, `models.js`, `town.js` | The cel-shaded look (toon materials + outlines), models, and the plaza |
 | `src/pizza3d/open.js`, `clicker.js`, `games*.js`, `audio.js` | Box opening, the shared clicker engine, the 100 clicker games, sounds & music |
 | `pets.html` + `src/pets.js` | Pet Pals — HUD, needs, bonding, adoption, Love Nest, boutique, Pet Book, save |
-| `src/pet3d/catalog.js`, `models.js`, `yard.js`, `audio.js` | The 36 pets + rarities, the pet builder (faces, ears, tails, wings, hats), the backyard / walk / light-beam scenes, pet voices & lullaby |
+| `src/pet3d/catalog.js`, `models.js`, `yard.js`, `avatar.js`, `audio.js` | The 100 pets + 12 rarities, the pet builder (faces, fur patterns, ears, tails, wings, hats), the backyard / walking / walk / light-beam scenes, your clay-chibi onesie avatar, pet voices & lullaby |
 | `src/toys.js` | Toy catalog, rarity tiers, and trade/offer/box logic |
 | `src/fidget3d.js` | Lazy-loaded Three.js scene — procedural 3D toy archetypes |
 | `mockups.html`, `mockup-a.html`, `mockup-b.html` | Early design mockups (kept for reference) |
