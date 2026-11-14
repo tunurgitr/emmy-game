@@ -19,6 +19,7 @@ export default defineConfig({
         dumplings: resolve(__dirname, "dumplings.html"),
         blindbags: resolve(__dirname, "blindbags.html"),
         pizza: resolve(__dirname, "pizza.html"),
+        pets: resolve(__dirname, "pets.html"),
         mockups: resolve(__dirname, "mockups.html"),
         mockupA: resolve(__dirname, "mockup-a.html"),
         mockupB: resolve(__dirname, "mockup-b.html"),

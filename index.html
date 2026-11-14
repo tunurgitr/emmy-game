@@ -46,6 +46,10 @@
     a.pizza .play { color: #d0352a; }
     a.pizza::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 20% 20%, rgba(255,255,255,.45), transparent 35%), radial-gradient(circle at 80% 75%, rgba(77,187,90,.45), transparent 40%); pointer-events: none; }
     a.pizza > * { position: relative; }
+    a.pets { background: linear-gradient(160deg, #ffb3d6 0%, #6ec6ff 100%); }
+    a.pets .play { color: #e0508f; }
+    a.pets::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 80% 15%, rgba(255,240,170,.6), transparent 40%), radial-gradient(circle at 15% 85%, rgba(255,255,255,.35), transparent 45%); }
+    a.pets > * { position: relative; }
     .new { position: absolute; top: 14px; right: -34px; background: #ffd000; color: #6a4a00; font-weight: 900; font-size: 12px; padding: 4px 40px; transform: rotate(35deg); letter-spacing: 1px; }
     a.mock { color: #8a79a6; text-decoration: none; font-size: 13px; font-weight: 600; }
     .reset-link { background: none; border: none; font-family: inherit; color: #8a79a6; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: underline; }
@@ -61,7 +65,7 @@
   <script type="module" src="/src/nozoom.js"></script>
 </head>
 <body>
-  <div class="toys-float">🫧 🌀 🕹️ 🎟️ 🥟 🛍️ 🦄 🐔</div>
+  <div class="toys-float">🫧 🌀 🕹️ 🎟️ 🥟 🛍️ 🦄 🐔 🐾</div>
   <h1>Emmy's Games</h1>
   <p class="sub">Pick a game to play! 🎮</p>
   <div class="games">
@@ -84,17 +88,22 @@
       <div class="play">▶ Play</div>
     </a>
     <a class="card blindbag" href="blindbags.html" id="playBlindBags">
-      <div class="new">NEW!</div>
       <div class="icon">🛍️</div>
       <div class="title">Blind Bag Town</div>
       <div class="desc">Walk to silly stores and tear open 9 kinds of blind bags: squishies, pop stars, dino eggs, slime, sea buddies, chickens in costumes and more. Everyone says hi to you by name!</div>
       <div class="play">▶ Play</div>
     </a>
     <a class="card pizza" href="pizza.html" id="playPizza">
-      <div class="new">NEW!</div>
       <div class="icon">🍕</div>
       <div class="title">Pizza Plus</div>
       <div class="desc">A teeny cute pizza town! Open mystery pizza boxes to find 33 funny clicker games — from Common all the way to Cheesy Secret. Bonk meatballs, pull stretchy cheese, tickle a kraken!</div>
+      <div class="play">▶ Play</div>
+    </a>
+    <a class="card pets" href="pets.html" id="playPets">
+      <div class="new">NEW!</div>
+      <div class="icon">🐾</div>
+      <div class="title">Pet Pals</div>
+      <div class="desc">Cuddle, feed, bathe and walk the cutest pets in a cozy backyard. Bond with them, visit the Love Nest for surprise babies, and collect 36 pets across 10 rarities — lots of chickens! 🐔</div>
       <div class="play">▶ Play</div>
     </a>
   </div>
@@ -106,7 +115,7 @@
   <div class="sheet" id="resetSheet">
     <div class="sheet-box">
       <h2>↻ Start over?</h2>
-      <p>This erases everything in <b>all</b> the games — toys, coins, arcade tickets, prizes, dumplings, blind bag toys, chickens, high scores and your look. You can’t undo it!</p>
+      <p>This erases everything in <b>all</b> the games — toys, coins, arcade tickets, prizes, dumplings, blind bag toys, pets, chickens, high scores and your look. You can’t undo it!</p>
       <button class="keep" id="resetNo">⬅ No, keep my games</button>
       <button class="wipe" id="resetYes">↻ Yes, erase everything</button>
     </div>

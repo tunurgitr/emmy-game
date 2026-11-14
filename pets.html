@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Emmy's Pet Pals</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink: #4a2a1a; --muted: #8a6a75; --pink: #ff6fae; --pinkl: #ffd6e8; --cream: #fff8f0; --sun: #ffd23f; --mint: #4dc98a; --sky: #4aa8ff; --lav: #9a6bff; --peach: #ff9a6b; }
+    html, body { height: 100%; overflow: hidden; background: #cfeeff; font-family: "Fredoka", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; }
+    button { font-family: inherit; color: var(--ink); }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+    #hud > * { pointer-events: auto; }
+    .topbar { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; flex-wrap: wrap; pointer-events: none; }
+    .topbar > div { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
+    .topbar .right { justify-content: flex-end; }
+    .ghost { text-decoration: none; color: var(--ink); font-weight: 700; font-size: 14px; background: var(--cream); border: 3px solid var(--ink); cursor: pointer; padding: 5px 12px; border-radius: 999px; box-shadow: 0 3px 0 var(--ink); }
+    .ghost:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+    .pill { font-weight: 700; padding: 5px 12px; border-radius: 999px; font-size: 16px; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); background: #fff; white-space: nowrap; cursor: pointer; }
+    .pill:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+    .coins { background: var(--sun); cursor: default; } .book { background: var(--lav); color: #fff; } .mypets { background: var(--pink); color: #fff; }
+    .pill.bump { animation: bump .4s ease; } @keyframes bump { 30% { transform: scale(1.22) rotate(-4deg); } }
+    button.act { font-weight: 700; font-size: 18px; cursor: pointer; border: 3px solid var(--ink); border-radius: 18px; padding: 10px 18px; color: #fff; box-shadow: 0 5px 0 var(--ink); transition: transform .08s, filter .1s; }
+    button.act:hover { filter: brightness(1.06); } button.act:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+    button.act:disabled { opacity: .5; cursor: not-allowed; filter: grayscale(.4); transform: none; box-shadow: 0 5px 0 var(--ink); }
+    .b-pink { background: var(--pink); } .b-green { background: var(--mint); } .b-blue { background: var(--sky); } .b-gold { background: #ffb000; } .b-purple { background: var(--lav); } .b-peach { background: var(--peach); } button.act.b-white { background: var(--cream); color: var(--ink); }
+
+    /* the home bar (nothing selected) */
+    #homeBar { position: absolute; left: 50%; bottom: max(30px, calc(env(safe-area-inset-bottom) + 18px)); transform: translateX(-50%); display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; }
+    #homeBar button.act { font-size: 17px; padding: 9px 15px; }
+    #hint { position: absolute; left: 50%; bottom: max(6px, env(safe-area-inset-bottom)); transform: translateX(-50%); color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 2px 0 var(--ink), 0 0 6px rgba(74,42,26,.6); white-space: nowrap; pointer-events: none; }
+    #hud.sel #homeBar, #hud.sel #hint, #hud.busy #homeBar, #hud.busy #hint { display: none; }
+
+    /* the pet panel (a pet is selected) */
+    #panel { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translate(-50%, 130%); transition: transform .3s cubic-bezier(.2,1.3,.4,1); width: min(720px, calc(100vw - 16px)); background: var(--cream); border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 6px 0 var(--ink); padding: 10px 12px 12px; }
+    #hud.sel #panel { transform: translate(-50%, 0); }
+    .ptop { display: flex; align-items: center; gap: 10px; }
+    .ptop .who { flex: 1; min-width: 0; }
+    .ptop .nm { font-size: clamp(19px, 4.6vw, 24px); font-weight: 700; line-height: 1.05; cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .ptop .nm small { font-size: 14px; opacity: .6; }
+    .ptop .meta { font-size: 13px; color: var(--muted); font-weight: 600; display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin-top: 2px; }
+    .rarchip { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--rc); padding: 1px 9px; border-radius: 999px; letter-spacing: .4px; text-transform: uppercase; border: 2px solid var(--ink); white-space: nowrap; }
+    .hearts { font-size: 15px; letter-spacing: -1px; white-space: nowrap; }
+    .xpbar { height: 8px; border-radius: 99px; border: 2px solid var(--ink); background: #fff; overflow: hidden; margin-top: 3px; max-width: 220px; } .xpbar i { display: block; height: 100%; background: linear-gradient(90deg, #ff9ec7, #ff4f8e); transition: width .3s; }
+    .pclose { border: 3px solid var(--ink); background: #fff; font-weight: 700; font-size: 17px; width: 40px; height: 40px; border-radius: 50%; cursor: pointer; box-shadow: 0 3px 0 var(--ink); flex: none; }
+    .needs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 8px 0; }
+    .need { display: flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
+    .need .ic { font-size: 18px; }
+    .need .bar { flex: 1; height: 13px; border: 2.5px solid var(--ink); border-radius: 99px; background: #fff; overflow: hidden; }
+    .need .bar i { display: block; height: 100%; transition: width .4s; border-radius: 99px; }
+    .acts { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+    .acts button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 6px 2px 5px; font-weight: 700; font-size: 12.5px; border: 3px solid var(--ink); border-radius: 16px; background: #fff; box-shadow: 0 4px 0 var(--ink); cursor: pointer; white-space: nowrap; }
+    .acts button span { font-size: 26px; line-height: 1.05; }
+    .acts button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+    .acts button:disabled { opacity: .45; cursor: default; }
+    .acts button.glow { animation: glowb 1.2s ease-in-out infinite; } @keyframes glowb { 50% { background: #fff1a8; } }
+    #pPop { display: none; margin-top: 8px; background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: 8px; gap: 6px; flex-wrap: wrap; justify-content: center; }
+    #pPop.show { display: flex; }
+    #pPop button { display: flex; flex-direction: column; align-items: center; font-size: 12px; font-weight: 700; min-width: 64px; padding: 4px 6px; border: 3px solid var(--ink); border-radius: 14px; background: var(--cream); cursor: pointer; box-shadow: 0 3px 0 var(--ink); }
+    #pPop button span { font-size: 28px; line-height: 1.1; }
+    #pPop button:disabled { opacity: .5; }
+    #pPop button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+    @media (max-width: 620px) { .acts { grid-template-columns: repeat(4, 1fr); } .needs { grid-template-columns: repeat(2, 1fr); gap: 5px 10px; } .acts button span { font-size: 23px; } }
+
+    /* bath + walk bars */
+    .modebar { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, calc(100vw - 20px)); background: var(--cream); border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 var(--ink); padding: 10px 14px; text-align: center; font-weight: 700; font-size: 17px; display: none; }
+    .modebar.show { display: block; }
+    .modebar .bar { height: 16px; border: 3px solid var(--ink); border-radius: 99px; background: #fff; overflow: hidden; margin-top: 6px; } .modebar .bar i { display: block; height: 100%; background: linear-gradient(90deg, #8fd8ff, #4aa8ff); transition: width .2s; }
+    #walkBar .bar i { background: linear-gradient(90deg, #ffe066, #4dc98a); }
+    #hud.busy #panel { transform: translate(-50%, 130%); }
+    #hud.walking .topbar .left, #hud.walking #petsPill, #hud.walking #bookPill { visibility: hidden; }
+
+    /* modals */
+    .modal { position: fixed; inset: 0; background: rgba(74,42,26,.42); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; z-index: 20; padding: 12px; }
+    .modal.show { display: flex; }
+    .mbox { position: relative; background: var(--cream); border-radius: 28px; padding: 22px 18px; width: 100%; max-width: 760px; max-height: 92vh; overflow: auto; text-align: center; border: 4px solid var(--ink); box-shadow: 0 8px 0 var(--ink); animation: mpop .3s cubic-bezier(.2,1.5,.4,1); }
+    @keyframes mpop { from { transform: scale(.85); opacity: .4; } }
+    .mbox.wide { max-width: 1000px; } .mbox.small { max-width: 460px; }
+    .mclose { position: absolute; top: 12px; right: 12px; border: 3px solid var(--ink); background: #fff; font-weight: 700; font-size: 17px; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; z-index: 3; box-shadow: 0 3px 0 var(--ink); }
+    .mbox h2 { font-size: 26px; margin-bottom: 4px; padding: 0 40px; }
+    .mbox p.sub { color: var(--muted); font-size: 15px; margin-bottom: 12px; line-height: 1.35; font-weight: 500; }
+    .keeper { display: flex; gap: 10px; align-items: flex-start; font-size: 16px; background: #fff; border: 3px solid var(--ink); border-radius: 18px; padding: 10px 14px; margin: 6px auto 14px; max-width: 580px; text-align: left; line-height: 1.35; font-weight: 500; }
+    .keeper .face { font-size: 34px; line-height: 1; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .card { background: #fff; border-radius: 22px; padding: 8px 8px 10px; display: flex; flex-direction: column; gap: 4px; align-items: center; border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); position: relative; cursor: pointer; }
+    .card:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+    .card .pic { width: 110px; height: 110px; border-radius: 50%; background: radial-gradient(circle at 45% 35%, #fff, var(--bg, #ffe6f0)); border: 4px solid var(--rc, #ccc); box-shadow: 0 0 0 2px var(--ink); display: flex; align-items: center; justify-content: center; font-size: 54px; overflow: hidden; }
+    .card .pic img { width: 120%; height: 120%; object-fit: contain; }
+    .card h3 { font-size: 17px; line-height: 1.1; }
+    .card .sm { font-size: 12.5px; color: var(--muted); font-weight: 600; }
+    .card button.act { width: 100%; font-size: 15px; padding: 7px; border-radius: 14px; }
+    .card.on { background: #ffeaf4; outline: 4px solid var(--pink); }
+    .card.off { opacity: .55; cursor: default; }
+    .card .tag { position: absolute; top: 6px; right: 6px; font-size: 11px; font-weight: 700; background: var(--sun); border: 2px solid var(--ink); border-radius: 999px; padding: 0 7px; }
+    .card .tag.l { right: auto; left: 6px; background: #fff; }
+    .card .check { position: absolute; top: 4px; left: 6px; font-size: 26px; }
+    .rgroup { margin: 14px 0 6px; text-align: left; font-weight: 700; font-size: 17px; display: flex; align-items: center; gap: 8px; }
+    .bookbar { display: flex; gap: 10px; justify-content: center; align-items: center; flex-wrap: wrap; margin: 6px 0 4px; font-weight: 700; font-size: 15px; }
+    .progress { width: 220px; height: 16px; background: #fff; border: 3px solid var(--ink); border-radius: 999px; overflow: hidden; } .progress i { display: block; height: 100%; background: linear-gradient(90deg, #ff9ec7, #ffd23f, #4dc98a, #4aa8ff, #9a6bff); }
+    .locked .pic { background: #f0e4ea; color: #c8b0bc; filter: grayscale(1); }
+    .goldshine { background: linear-gradient(100deg, #e0a800 20%, #fff3a8 45%, #ffd23f 55%, #e0a800 80%) !important; background-size: 250% 100% !important; animation: shine 2.2s linear infinite; color: var(--ink) !important; }
+    @keyframes shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+    .royalshine { background: linear-gradient(100deg, #e0283a 20%, #ffd23f 45%, #ff6f9a 55%, #e0283a 80%) !important; background-size: 250% 100% !important; animation: shine 2.4s linear infinite; }
+    .cosmicshine { background: linear-gradient(100deg, #2a2680 20%, #8a7aff 45%, #ffffff 50%, #5a4ad6 60%, #2a2680 80%) !important; background-size: 250% 100% !important; animation: shine 2.6s linear infinite; }
+    .infinityshine { background: linear-gradient(90deg, #ff5d8f, #ffb347, #ffe066, #7cffb0, #6ec6ff, #b18cff, #ff5d8f) !important; background-size: 300% 100% !important; animation: shine 1.6s linear infinite; color: var(--ink) !important; }
+    .heavenshine { background: linear-gradient(100deg, #bfe8ff 20%, #ffffff 45%, #fff3b0 55%, #bfe8ff 80%) !important; background-size: 250% 100% !important; animation: shine 2s linear infinite; color: var(--ink) !important; box-shadow: 0 0 10px #fff3b0; }
+    /* names */
+    .namebox .big { font-size: 64px; line-height: 1; }
+    .bigpic { width: 170px; height: 170px; margin: 4px auto 6px; border-radius: 50%; background: radial-gradient(circle at 45% 35%, #fff, #ffe6f0); border: 5px solid var(--rc, #ccc); box-shadow: 0 0 0 3px var(--ink); display: flex; align-items: center; justify-content: center; overflow: hidden; font-size: 80px; }
+    .bigpic img { width: 120%; height: 120%; object-fit: contain; }
+    .newb { display: inline-block; background: var(--sun); font-weight: 700; font-size: 15px; padding: 2px 12px; border-radius: 999px; transform: rotate(-4deg); border: 3px solid var(--ink); margin: 2px 4px; }
+    #nameInput { width: 100%; font-family: inherit; font-size: 26px; font-weight: 700; text-align: center; padding: 10px; border-radius: 18px; border: 4px solid var(--ink); outline: none; color: var(--ink); margin: 8px 0 12px; -webkit-user-select: text; user-select: text; }
+    #nameInput:focus { border-color: var(--pink); }
+    .row { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+    .col { display: flex; flex-direction: column; gap: 10px; }
+    #toast { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 54px); transform: translateX(-50%) translateY(-10px); background: #fff; font-weight: 600; padding: 9px 18px; border-radius: 999px; border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); opacity: 0; transition: .25s; z-index: 40; pointer-events: none; max-width: 92vw; text-align: center; font-size: 16px; }
+    #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 35; width: 100%; height: 100%; }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; background: linear-gradient(160deg, #ffe6f2, #cfeeff); z-index: 50; font-weight: 700; font-size: 22px; }
+    #loading .d { font-size: 76px; animation: hop 1s ease-in-out infinite; } @keyframes hop { 50% { transform: translateY(-18px) scale(1.05, .95); } }
+    @media (max-width: 600px) { .pill { font-size: 14px; padding: 4px 9px; } .ghost { font-size: 13px; padding: 4px 9px; } #toast { top: calc(max(10px, env(safe-area-inset-top)) + 92px); font-size: 14px; } .cards { grid-template-columns: repeat(auto-fill, minmax(130px, 1fr)); } .card .pic { width: 92px; height: 92px; } #homeBar button.act { font-size: 15px; padding: 8px 11px; } }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="loading"><div class="d">🐾</div>Fluffing the pillows…</div>
+  <div id="hud">
+    <div class="topbar">
+      <div class="left">
+        <a class="ghost" href="index.html">← Games</a>
+        <button class="ghost" id="resetBtn">↻ Start over</button>
+      </div>
+      <div class="right">
+        <button class="pill mypets" id="petsPill">🐾 0</button>
+        <button class="pill book" id="bookPill">📖 0/0</button>
+        <span class="pill coins" id="coinsPill">🪙 0</span>
+        <button class="ghost" id="musicBtn" title="Music">🎵</button>
+        <button class="ghost" id="mute" title="Sound">🔊</button>
+      </div>
+    </div>
+    <div id="homeBar">
+      <button class="act b-blue" id="adoptBtn">🏠 Adopt</button>
+      <button class="act b-pink" id="nestBtn">💞 Love Nest</button>
+      <button class="act b-purple" id="shopBtn">🎀 Boutique</button>
+    </div>
+    <div id="hint">🐾 Tap a pet to cuddle • drag to look around • tap 🪙 paw coins!</div>
+    <div id="panel">
+      <div class="ptop">
+        <div class="who">
+          <div class="nm" id="pName" title="Rename"></div>
+          <div class="meta" id="pMeta"></div>
+          <div class="xpbar"><i id="pXp"></i></div>
+        </div>
+        <button class="pclose" id="pClose" title="Back to the yard">✕</button>
+      </div>
+      <div class="needs" id="pNeeds"></div>
+      <div class="acts" id="pActs"></div>
+      <div id="pPop"></div>
+    </div>
+    <div class="modebar" id="bathBar"><div id="bathTxt">🫧 Rub to make bubbles!</div><div class="bar"><i id="bathFill"></i></div></div>
+    <div class="modebar" id="walkBar"><div id="walkTxt">🦮 Walkies! Tap the flowers and coins!</div><div class="bar"><i id="walkFill"></i></div></div>
+  </div>
+
+  <div class="modal" id="modal"><div class="mbox" id="mbox"><button class="mclose" data-close>✕</button><div id="mbody"></div></div></div>
+  <div class="modal" id="nameModal"><div class="mbox small namebox"><button class="mclose" id="nameClose">✕</button>
+    <div class="bigpic" id="namePic"></div>
+    <h2 id="nameTitle">What's their name?</h2>
+    <p class="sub" id="nameSub"></p>
+    <input id="nameInput" maxlength="16" autocomplete="off" spellcheck="false" placeholder="Type a name" />
+    <div class="row"><button class="act b-white" id="nameRandom">🎲 Another name</button><button class="act b-pink" id="nameSave" disabled>✓ Perfect!</button></div>
+  </div></div>
+  <div id="toast"></div>
+  <canvas id="confetti"></canvas>
+  <script type="module" src="/src/pets.js"></script>
+</body>
+</html>

@@ -1,12 +1,13 @@
 # 🎉 Emmy's Games
 
-Five cheerful, [neal.fun](https://neal.fun)-style browser games for kids (built for a 10-year-old named Emmy), picked from one landing page:
+Six cheerful, [neal.fun](https://neal.fun)-style browser games for kids (built for a 10-year-old named Emmy), picked from one landing page:
 
 - **🦊 Emmy's Fidget Trading** — trade fidget toys with a friendly buddy, haggle for coins, collect all the rarities, open mystery boxes, and play with each toy in its own satisfying way.
 - **🕹️ Emmy's Arcade** — a *Sneaky Sasquatch*-style arcade simulator: load an arcade card with (unlimited!) money, win tickets in 10 mini-games, and trade them for prizes you can actually play with.
 - **🥟 Emmy's Dumpling Town** — walk around a 3D market square, buy mystery bamboo steamers, lift the lid to see which of **221 squishy dumplings** you got, squish them (slow rise!), pull them apart to see the filling… and buy a chicken.
 - **🛍️ Emmy's Blind Bag Town** — walk to silly stores, buy blind bags, tear them open and collect **269 toys** across nine series and nine rarities (with a secret chicken in every series) — and every series plays its own way. Hatch dino eggs, stretch slime, feed fish, give Glow-Up Faces a makeover, stock shelves for coins, keep chickens in your own yard, and hear every shopkeeper say hi to you by name.
 - **🍕 Emmy's Pizza Plus** — a tiny cartoon pizza plaza (cel-shaded, chunky outlines, everything has a face) where mystery pizza boxes hold **100 silly clicker games** across twenty rarities — from Pepperoni Popper to Pizza Cat Supreme.
+- **🐾 Emmy's Pet Pals** — a cozy backyard where you cuddle, feed, bathe, walk and nap the cutest pets, fill up their bond hearts, and visit the **💞 Love Nest** where a light from the sky brings a baby pet. **36 pets across 10 rarities** (lots of chickens).
 
 **▶ Play it live: https://tunurgitr.github.io/emmy-game/**
 
@@ -242,6 +243,17 @@ A tiny, cute 3D pizza plaza with a different look from the other towns: **cel sh
 
 ---
 
+## 🐾 Emmy's Pet Pals
+
+A cozy one-screen backyard (same cel-shaded toon look as Pizza Plus) with a picket fence, a little cottage, a pond and the **💞 Love Nest** arch. No walking around — tap a pet and the camera snuggles in close.
+
+- **Care, kept simple:** four gentle needs (🍎 Tummy · 🎾 Fun · 🫧 Clean · 💤 Energy) and big buttons: **Feed** (10 snacks — every pet has a ⭐ favorite to discover), **Play** (fetch!), **Bath** (rub to make bubbles, then a sparkly rinse), **Walk** (a short **20-second** trot down a flowery path — tap flowers, butterflies and coins, and say hi to the chickens), **Nap**, **Tricks** and **Dress up**. **Rub a pet with your finger to pet it.** Pets never get sad or sick — when a need runs low they just think about it in a little bubble.
+- **Bonding:** every bit of care fills **bond hearts up to 10 ❤️**, with coins at every level and new tricks to learn (Spin, Big Jump, Wiggle Dance, Roll Over, Super Flip). Babies grow up at 2 ❤️.
+- **💞 Love Nest:** two grown-up pets with 3 ❤️ walk to the nest, big hearts pop up over them, a **golden light beams down from the sky** and a baby pet appears. Babies are usually like a parent but can be a **surprise pet one rarity higher** (more bond hearts = better chance), sometimes ✨ sparkly.
+- **36 pets across 10 rarities** — Common · Uncommon · Rare · Super Rare · Epic · Legendary · Mythic · Cosmic · Rainbow · Heavenly — from Puppy, Kitty, Bunny and Chicken to Rain Boot Chicken, Capybara (orange hat included), Disco Chicken, Baby Dragon, Narwhal, Golden Chicken, Phoenix Chick, Mer-Kitty, Star Whale, Rainbow Chicken and **Angel Chicken**. Each one is a procedural 3D toy with its own voice.
+- **🏠 Adoption Center** (always at least one chicken), **🎀 Boutique** hats any pet can wear, **📖 Pet Book**, **🐾 My Pets** (up to 14 play in the yard; the rest rest inside), and 🐾 paw coins that pop up around the yard.
+
+---
 ## 🎨 Design decisions
 
 - **3D toys everywhere.** Every toy is a procedural 3D model (real lighting/reflections, no asset files, generated at runtime so it works offline), in the Fidget Zone and as thumbnails on cards, trays, the shop, box reveals and the Rarity Guide. Emoji is only the fallback when WebGL isn't available.
@@ -290,6 +302,8 @@ npm run preview  # preview the production build
 | `pizza.html` + `src/pizza.js` | Pizza Plus — HUD, shops, boxes, Game Book, save |
 | `src/pizza3d/toon.js`, `models.js`, `town.js` | The cel-shaded look (toon materials + outlines), models, and the plaza |
 | `src/pizza3d/open.js`, `clicker.js`, `games*.js`, `audio.js` | Box opening, the shared clicker engine, the 100 clicker games, sounds & music |
+| `pets.html` + `src/pets.js` | Pet Pals — HUD, needs, bonding, adoption, Love Nest, boutique, Pet Book, save |
+| `src/pet3d/catalog.js`, `models.js`, `yard.js`, `audio.js` | The 36 pets + rarities, the pet builder (faces, ears, tails, wings, hats), the backyard / walk / light-beam scenes, pet voices & lullaby |
 | `src/toys.js` | Toy catalog, rarity tiers, and trade/offer/box logic |
 | `src/fidget3d.js` | Lazy-loaded Three.js scene — procedural 3D toy archetypes |
 | `mockups.html`, `mockup-a.html`, `mockup-b.html` | Early design mockups (kept for reference) |
