@@ -17,6 +17,7 @@ import { THREE, rnd, clamp, pick, LOW_TIER, part, rbox, ball, capsule, pill, tor
 import { makePet, glowSprite, glowTex } from "./models.js";
 import { SFX, speak } from "./audio.js";
 import { makeAvatar } from "./avatar.js";
+import { buildTown, buildInterior, clampWorld } from "./town.js";
 
 const R_YARD = 11;
 export const NEST = new THREE.Vector3(-7, 0, -5.6);
@@ -30,6 +31,7 @@ export function createYard(canvas, hooks = {}, look = {}) {
   const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 200);
   const lights = addLights(scene, { key: 2.1, fill: 1.35 });
   buildYard(scene);
+  const town = buildTown(scene); let world = scene; // world = the scene you're in right now (outside, or inside a store)
   const ambient = buildAmbient(scene);
 
   // ---- pets --------------------------------------------------------------------------
@@ -70,14 +72,14 @@ export function createYard(canvas, hooks = {}, look = {}) {
   function emit(ch, pos, { n = 1, spread = 0.4, up = 1.4, life = 1.2, size = 0.4, g = -0.5, grow = 0.3 } = {}) {
     for (let i = 0; i < n; i++) {
       const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: emojiTex(Array.isArray(ch) ? pick(ch) : ch), transparent: true, depthWrite: false })); sp.raycast = () => {};
-      sp.position.set(pos.x + rnd(-spread, spread), pos.y + rnd(-0.1, 0.2), pos.z + rnd(-spread, spread)); sp.scale.setScalar(size * rnd(0.8, 1.15)); scene.add(sp);
-      fx.push({ sp, vx: rnd(-0.3, 0.3), vy: up * rnd(0.7, 1.2), vz: rnd(-0.3, 0.3), life, max: life, g, grow, s: sp.scale.x });
+      sp.position.set(pos.x + rnd(-spread, spread), pos.y + rnd(-0.1, 0.2), pos.z + rnd(-spread, spread)); sp.scale.setScalar(size * rnd(0.8, 1.15)); world.add(sp);
+      fx.push({ sc: world, sp, vx: rnd(-0.3, 0.3), vy: up * rnd(0.7, 1.2), vz: rnd(-0.3, 0.3), life, max: life, g, grow, s: sp.scale.x });
     }
   }
   function updateFx(dt) {
     for (let i = fx.length - 1; i >= 0; i--) { const f = fx[i]; f.life -= dt; f.vy += f.g * dt; f.sp.position.x += f.vx * dt; f.sp.position.y += f.vy * dt; f.sp.position.z += f.vz * dt;
       const k = f.life / f.max; f.sp.material.opacity = Math.min(1, k * 2.5); f.sp.scale.setScalar(f.s * (1 + (1 - k) * f.grow));
-      if (f.life <= 0) { scene.remove(f.sp); f.sp.material.dispose(); fx.splice(i, 1); } }
+      if (f.life <= 0) { f.sc.remove(f.sp); f.sp.material.dispose(); fx.splice(i, 1); } }
   }
   const headPos = (P, extra = 0) => new THREE.Vector3(P.x, P.m.height + extra, P.z);
   function hearts(uid, n = 3) { const P = pets.get(uid); if (P) emit(["💕", "❤️", "💖", "💗"], headPos(P, -0.1), { n, spread: 0.45, up: 1.3, life: 1.3, size: 0.38, g: -0.2 }); }
@@ -277,7 +279,7 @@ export function createYard(canvas, hooks = {}, look = {}) {
   function hitPet(n) { ray.setFromCamera(n, camera); const hs = ray.intersectObjects([...pets.values()].map((P) => P.hit), false); return hs[0] || null; }
   canvas.addEventListener("pointerdown", (e) => {
     try { canvas.setPointerCapture(e.pointerId); } catch {} const n = ndc(e);
-    if (e.pointerType !== "mouse" && !walkState && !override && joy.id == null && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.3 && !hitPet(n) && !bathP) {
+    if (e.pointerType !== "mouse" && !walkState && !override && joy.id == null && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.3 && (inside || !hitPet(n)) && !bathP && !locked) {
       joy.id = e.pointerId; joy.cx = e.clientX; joy.cy = e.clientY; joy.x = joy.y = 0; joyEl.style.left = e.clientX + "px"; joyEl.style.top = e.clientY + "px"; joyEl.style.display = "block"; knob.style.transform = ""; return;
     }
     down = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), n, moved: 0, yaw: userYaw }; lastPt = { x: e.clientX, y: e.clientY }; strokeAcc = 0;
@@ -291,7 +293,7 @@ export function createYard(canvas, hooks = {}, look = {}) {
       const target = bathP || sel; ray.setFromCamera(n, camera); const h = ray.intersectObject(target.hit, false)[0];
       if (h) { strokeAcc += Math.hypot(dx, dy); gesture("pet", 0.5); if (strokeAcc > (bathP ? 40 : 70)) { strokeAcc = 0; if (bathP) { addBubble(bathP, h.point); SFX.bubble(); hooks.onScrub && hooks.onScrub(bathP.uid); } else { hooks.onPet && hooks.onPet(sel.uid); } } return; }
     }
-    if (!override && down.moved > 6) { userYaw = down.yaw - (e.clientX - down.x) * 0.006; camT.yaw = userYaw; }
+    if (!override && !inside && down.moved > 6) { userYaw = down.yaw - (e.clientX - down.x) * 0.006; camT.yaw = userYaw; }
   });
   const endJoy = (e) => { if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; joyEl.style.display = "none"; return true; } return false; };
   const up = (e) => {
@@ -301,16 +303,59 @@ export function createYard(canvas, hooks = {}, look = {}) {
     if (walkState) return tapWalk(n.x, n.y);
     if (override) return;
     ray.setFromCamera(n, camera);
+    if (inside) { if (locked) return; const hs = ray.intersectObjects(inside.hits(), false); if (hs.length) { me.tx = inside.talk.x; me.tz = inside.talk.z; me.talk = inside.def.id; return; } if (ray.ray.intersectPlane(ground, gp)) { me.tx = gp.x; me.tz = gp.z; me.talk = null; } return; }
     const ch = ray.intersectObjects(coins.map((g) => g.children.find((c) => c.userData.coin)), false)[0];
     if (ch) { grabCoin(ch.object.userData.coin); return; }
     const h = hitPet(n); if (h) { hooks.onTap && hooks.onTap(h.object.userData.uid); return; }
+    // tap a store: walk to its door (and in you go)
+    const bh = ray.intersectObjects(town.hits, false)[0];
+    if (bh && !bathP) { const S = town.shops.find((x) => x.id === bh.object.userData.shop); hooks.onBg && hooks.onBg(); me.tx = S.door.x; me.tz = S.door.z; me.door = S.id; me.auto = null; return; }
     // tap the grass: walk there
     if (bathP) return;
-    if (ray.ray.intersectPlane(ground, gp) && Math.hypot(gp.x, gp.z) < R_YARD + 0.4) { hooks.onBg && hooks.onBg(); me.tx = gp.x; me.tz = gp.z; me.auto = null; emit("✨", new THREE.Vector3(gp.x, 0.2, gp.z), { n: 2, spread: 0.15, up: 0.8, life: 0.6, size: 0.25, g: 0 }); }
+    if (ray.ray.intersectPlane(ground, gp)) { hooks.onBg && hooks.onBg(); me.tx = gp.x; me.tz = gp.z; me.auto = null; me.door = null; emit("✨", new THREE.Vector3(gp.x, 0.2, gp.z), { n: 2, spread: 0.15, up: 0.8, life: 0.6, size: 0.25, g: 0 }); }
     else hooks.onBg && hooks.onBg();
   };
   canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", (e) => { endJoy(e); down = null; });
   function grabCoin(g) { scene.remove(g); coins.splice(coins.indexOf(g), 1); emit(["✨", "⭐"], g.position, { n: 6, spread: 0.3, up: 2, size: 0.3, g: -3 }); hooks.onCoin && hooks.onCoin(); }
+
+  // ---- 🏘️ Pet Town: walk into a store -------------------------------------------------------------
+  const interiors = new Map(); let inside = null, enterCool = 0, adoptList = [], show = null, locked = false, lastNear = false;
+  const fadeEl = document.createElement("div"); fadeEl.style.cssText = "position:fixed;inset:0;background:#fff6fa;opacity:0;pointer-events:none;z-index:7"; document.body.appendChild(fadeEl);
+  const flash = () => { fadeEl.style.transition = "none"; fadeEl.style.opacity = "1"; requestAnimationFrame(() => requestAnimationFrame(() => { fadeEl.style.transition = "opacity .35s"; fadeEl.style.opacity = "0"; })); };
+  function interior(id) { if (!interiors.has(id)) { const S = town.shops.find((x) => x.id === id); const I = buildInterior(S); I.def = S; if (id === "adopt") I.setAdopt(adoptList); interiors.set(id, I); } return interiors.get(id); }
+  function enterShop(id) {
+    if (inside) exitShop(true);
+    if (sel) hooks.onBg && hooks.onBg();
+    const I = interior(id); inside = I; world = I.scene; I.scene.add(you.root);
+    me.x = 0; me.z = 3.6; me.yaw = Math.PI; me.tx = null; me.auto = null; me.talk = null; me.door = null; cam.yaw = camT.yaw = 0; lastNear = false;
+    flash(); SFX.door && SFX.door(); hooks.onEnter && hooks.onEnter(id);
+  }
+  function exitShop(quiet) {
+    if (!inside) return; const S = inside.def; showEnd();
+    scene.add(you.root); world = scene; inside = null; locked = false;
+    me.x = S.out.x; me.z = S.out.z; me.yaw = S.yaw; me.tx = null; me.auto = null; me.talk = null; me.door = null; enterCool = 1.2;
+    userYaw = S.yaw + Math.PI; camT.yaw = userYaw; Object.assign(cam, { fx: me.x, fz: me.z, yaw: userYaw }); Object.assign(camT, { fx: me.x, fz: me.z });
+    hooks.onPrompt && hooks.onPrompt(null);
+    if (!quiet) { flash(); hooks.onExit && hooks.onExit(); }
+  }
+  function travel(id) {
+    if (id !== "home") return enterShop(id);
+    exitShop(true); me.x = 0; me.z = 5; me.yaw = Math.PI; me.tx = null; me.door = null; userYaw = 0; camT.yaw = 0; Object.assign(cam, { fx: 0, fz: 5, yaw: 0 }); flash(); hooks.onExit && hooks.onExit();
+  }
+  function setAdopt(list) { adoptList = list || []; const I = interiors.get("adopt"); if (I) I.setAdopt(adoptList); }
+  // 🎪 the Pet Show: your pet on stage doing tricks
+  function showStart(d) { const I = interior("show"); showEnd(); const m = makePet(d.sp, { look: d.look, baby: d.baby, hat: d.hat, shiny: d.shiny }); m.root.position.set(I.stage.x, I.stage.y, I.stage.z); I.scene.add(m.root); show = { m, I, mode: "idle", modeT: 0 }; locked = true; me.tx = -3.6; me.tz = 2.2; me.talk = null; }
+  function showEnd() { if (!show) return; show.m.root.parent && show.m.root.parent.remove(show.m.root); show.m.dispose(); show = null; locked = false; }
+  function showTrick(id) {
+    if (!show) return Promise.resolve(); const s = show, T = s.m.trick, dur = { spin: 0.9, jump: 0.9, dance: 1.3, roll: 1.1 }[id] || 1; let tt = 0;
+    return new Promise((res) => { const tick = (dt) => { tt += dt; const k = Math.min(1, tt / dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      if (id === "spin") T.rotation.y = e * Math.PI * 2;
+      if (id === "jump") T.position.y = Math.sin(k * Math.PI) * 1.3;
+      if (id === "dance") { T.rotation.z = Math.sin(tt * 10) * 0.3; T.position.y = Math.abs(Math.sin(tt * 10)) * 0.25; T.rotation.y = Math.sin(tt * 5) * 0.5; }
+      if (id === "roll") { T.rotation.z = e * Math.PI * 2; T.position.y = Math.sin(k * Math.PI) * 0.5; }
+      if (k >= 1) { T.rotation.set(0, 0, 0); T.position.set(0, 0, 0); tickers.delete(tick); res(); } }; tickers.add(tick); });
+  }
+  function showCheer(big) { if (!show) return; show.mode = "happy"; show.modeT = big ? 1.6 : 0.8; const p = new THREE.Vector3(show.I.stage.x, 1.8, show.I.stage.z); emit(big ? ["✨", "⭐", "🌟", "💖"] : ["💕", "✨"], p, { n: big ? 14 : 5, spread: 1, up: 2.2, life: 1.3, size: 0.35, g: -2 }); }
 
   // ---- the loop --------------------------------------------------------------------------------------
   let last = performance.now(), running = false, W0 = 0, H0 = 0;
@@ -322,18 +367,22 @@ export function createYard(canvas, hooks = {}, look = {}) {
     if (keys.has("w") || keys.has("arrowup")) iy += 1; if (keys.has("s") || keys.has("arrowdown")) iy -= 1;
     const mag = Math.min(1, Math.hypot(ix, iy)); me.speed = 0;
     const busyPet = sel && sel.act;
-    if (mag > 0.15 && !override && !busyPet && !bathP) {
-      if (sel) hooks.onBg && hooks.onBg(); me.auto = null; me.tx = null;
+    if (mag > 0.15 && !override && !busyPet && !bathP && !locked) {
+      if (sel) hooks.onBg && hooks.onBg(); me.auto = null; me.tx = null; me.talk = null; me.door = null;
       const fx = -Math.sin(cam.yaw), fz = -Math.cos(cam.yaw), rx = Math.cos(cam.yaw), rz = -Math.sin(cam.yaw), il = Math.hypot(ix, iy) || 1;
       const dx = (rx * ix + fx * iy) / il, dz = (rz * ix + fz * iy) / il, spd = 3.8 * mag;
       me.x += dx * spd * dt; me.z += dz * spd * dt; me.yaw += wrapA(Math.atan2(dx, dz) - me.yaw) * Math.min(1, dt * 12); me.speed = mag * 1.4;
-    } else if (me.tx != null) { if (meMove(me.tx, me.tz, 3.6, dt)) me.tx = null; }
+    } else if (me.tx != null) { if (!inside && !sel && !(down && down.moved > 6) && Math.hypot(me.tx - me.x, me.tz - me.z) > 2.5) { userYaw += wrapA(me.yaw + Math.PI - userYaw) * Math.min(1, dt * 1.2); camT.yaw = userYaw; } if (meMove(me.tx, me.tz, 3.6, dt)) { me.tx = null; if (me.talk) { const id = me.talk; me.talk = null; hooks.onTalk && hooks.onTalk(id); } if (me.door) { const id = me.door; me.door = null; enterShop(id); } } }
     else if (me.auto) { if (meMove(me.auto.x, me.auto.z, 3.6, dt)) { const P = me.auto.P; me.yaw += wrapA(Math.atan2(P.x - me.x, P.z - me.z) - me.yaw) * Math.min(1, dt * 8); } }
-    // stay in the yard, and don't stand inside the pond
-    const r = Math.hypot(me.x, me.z); if (r > R_YARD + 0.3) { me.x *= (R_YARD + 0.3) / r; me.z *= (R_YARD + 0.3) / r; }
+    if (inside) { const B = inside.bounds; me.x = clamp(me.x, -B.x, B.x); me.z = clamp(me.z, B.z0, B.z1); }
+    else {
+    // stay in the yard / on the path / in the plaza; don't walk through stores, the fountain or the pond
+    clampWorld(me); for (const o of town.obstacles) { const dx = me.x - o.x, dz = me.z - o.z, d = Math.hypot(dx, dz); if (d < o.r && d > 0.001) { me.x = o.x + (dx / d) * o.r; me.z = o.z + (dz / d) * o.r; } }
     const px = me.x - 8, pz = (me.z + 5.2) / 0.7, pd = Math.hypot(px, pz); if (pd < 1.9 && pd > 0.001) { me.x = 8 + (px / pd) * 1.9; me.z = -5.2 + (pz / pd) * 1.9 * 0.7; }
     // walk over paw coins to grab them
     for (const g of [...coins]) if (Math.hypot(g.position.x - me.x, g.position.z - me.z) < 0.8) grabCoin(g);
+    enterCool -= dt; if (enterCool <= 0) for (const S of town.shops) if (Math.hypot(S.door.x - me.x, S.door.z - me.z) < 0.9) { enterShop(S.id); break; }
+    }
     if (me.actT > 0) me.actT -= dt;
     you.root.position.set(me.x, 0, me.z); you.root.rotation.y = me.yaw;
     you.update(dt, t, me.speed, me.actT > 0 ? me.act : me.speed > 0.05 ? "walk" : "idle");
@@ -344,6 +393,17 @@ export function createYard(canvas, hooks = {}, look = {}) {
     if (walkState) { walkState.W.camera.aspect = camera.aspect; walkState.W.camera.updateProjectionMatrix(); updateWalk(dt, t); if (walkState) { renderer.render(walkState.W.scene, walkState.W.camera); return; } }
     tickers.forEach((f) => f(dt));
     updateMe(dt, t);
+    if (inside) {
+      const I = inside; I.update(dt, t, me); if (show) { show.modeT -= dt; show.m.update(dt, t, 0, show.modeT > 0 ? show.mode : "idle"); }
+      updateFx(dt);
+      if (inside && me.z > I.exitZ && !locked) exitShop();
+      else { const near = Math.hypot(me.x - I.talk.x, me.z - I.talk.z) < 1.8; if (near !== lastNear) { lastNear = near; hooks.onPrompt && hooks.onPrompt(near ? I.def : null); } }
+      if (inside) {
+        const port = camera.aspect < 0.9 ? 1 + (0.9 - camera.aspect) * 1.3 : 1, fx = me.x * 0.45, fz = Math.min(me.z, 2.5) * 0.35 - 0.6, k = Math.min(1, dt * 4);
+        camera.position.x += (fx - camera.position.x) * k; camera.position.y += (1 + 5.6 * port - camera.position.y) * k; camera.position.z += (fz + 9.2 * port - camera.position.z) * k;
+        camera.lookAt(fx * 0.8, 1, fz - 1.4); renderer.render(I.scene, camera); return;
+      }
+    }
     // pets
     const list = [...pets.values()], followers = list.filter((P) => P.d.follow && !P.act && P !== sel);
     for (const P of list) {
@@ -370,7 +430,7 @@ export function createYard(canvas, hooks = {}, look = {}) {
             if (P.visit) { P.visit = false; P.speed = 0; lookAtMe(); P.mode = "love"; P.modeT = 1.5; P.wait = rnd(1.5, 3); hearts(P.uid, 3); hooks.onVisit && hooks.onVisit(P.uid, false); }
             else { P.wait = rnd(1.5, 5); if (Math.random() < 0.25) { P.mode = "happy"; P.modeT = 0.8; } }
             // pets who love you come over to see you a lot (more hearts = more visits)
-            if (Math.random() < Math.min(0.6, 0.15 + lv * 0.05) && P.wait > 0) { const a = rnd(0, 6.28), r = rnd(1.2, 1.8); P.tx = me.x + Math.cos(a) * r; P.tz = me.z + Math.sin(a) * r; P.visit = true; }
+            if (Math.random() < Math.min(0.6, 0.15 + lv * 0.05) && P.wait > 0 && Math.hypot(me.x, me.z) < R_YARD) { const a = rnd(0, 6.28), r = rnd(1.2, 1.8); P.tx = me.x + Math.cos(a) * r; P.tz = me.z + Math.sin(a) * r; P.visit = true; }
             else { const a = rnd(0, 6.28), r = rnd(0.5, R_YARD - 1); P.tx = Math.cos(a) * r; P.tz = Math.sin(a) * r; }
           }
         }
@@ -388,7 +448,7 @@ export function createYard(canvas, hooks = {}, look = {}) {
       // keep apart a little, don't walk through you, stay inside the fence
       for (const Q of list) if (Q !== P && !P.act && P !== sel) { const dx = P.x - Q.x, dz = P.z - Q.z, d = Math.hypot(dx, dz); if (d < 1 && d > 0.001) { P.x += (dx / d) * dt * 0.8; P.z += (dz / d) * dt * 0.8; } }
       if (!P.act && P !== sel && toMe < 0.75 && toMe > 0.001) { P.x += ((P.x - me.x) / toMe) * dt * 2; P.z += ((P.z - me.z) / toMe) * dt * 2; }
-      const rr = Math.hypot(P.x, P.z); if (rr > R_YARD) { P.x *= R_YARD / rr; P.z *= R_YARD / rr; }
+      clampWorld(P);
       P.m.root.position.x = P.x; P.m.root.position.z = P.z; P.m.root.rotation.y = P.yaw;
       P.m.update(dt, t, P.speed, P.mode);
       if (P.bubble) P.bubble.position.y = (P.m.height + 0.35 + Math.sin(t * 2 + P.x) * 0.05) / (P.d.baby ? 0.62 : 1);
@@ -396,9 +456,9 @@ export function createYard(canvas, hooks = {}, look = {}) {
     if (sel && !sel.act && !override) focusOn(sel);
     else if (!sel && !override) { camT.fx = me.x; camT.fz = me.z; camT.fy = 0.9; camT.dist = 10.5; camT.pitch = 0.5; camT.yaw = userYaw; }
     // coins
-    coinT -= dt; if (coinT < 0) { coinT = rnd(18, 32); if (coins.length < 3) spawnCoin(); }
+    coinT -= dt; if (coinT < 0) { coinT = rnd(35, 60); if (coins.length < 2) spawnCoin(); }
     coins.forEach((g, i) => { g.rotation.y = t * 2 + i; g.position.y = 0.5 + Math.sin(t * 3 + i) * 0.1; });
-    ambient(dt, t);
+    ambient(dt, t); town.update(dt, t);
     updateFx(dt);
     // camera
     const L = Math.min(1, dt * 3.2); for (const k of ["pitch", "dist", "fx", "fy", "fz"]) cam[k] += (camT[k] - cam[k]) * L; cam.yaw += wrapA(camT.yaw - cam.yaw) * L;
@@ -409,7 +469,7 @@ export function createYard(canvas, hooks = {}, look = {}) {
   }
   function start() { if (running) return; running = true; last = performance.now(); requestAnimationFrame(frame); }
   return {
-    start, add, remove, rebuild, select, deselect, setLook, gesture, callPets, me, feed, play, nap, trick, bath, rinse, breed, walk, hearts, sparkle, say, thought,
+    start, add, remove, rebuild, select, deselect, travel, enterShop, exitShop, setAdopt, showStart, showEnd, showTrick, showCheer, get inside() { return inside ? inside.def.id : null; }, shops: town.shops, setLook, gesture, callPets, me, feed, play, nap, trick, bath, rinse, breed, walk, hearts, sparkle, say, thought,
     get selected() { return sel ? sel.uid : null; }, get walking() { return !!walkState; }, pets, scene, camera,
     busy: (uid) => !!(pets.get(uid) && pets.get(uid).act),
   };

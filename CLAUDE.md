@@ -42,8 +42,9 @@ Notes that save time:
   `buyBag(id)`/`openBag(id)`, `closeOpen`, `playGame(id)`/`closeGame`, `openBook`, `zoomTo(id)`). `opener.ctrl.open()` pops a box, `game.poke()` taps
   the open clicker. Seed `emmy.pizza.save.v1` with `{"name":"Emmy"}` to skip the name prompt.
 - `pets.html` exposes `window.__pets` (`state`, `yard`, `select(uid)`/`deselect`, `feed(food)`/`play`/`nap`/`walk`/`bath`/`trick(id)` on the
-  selected pet, `breed(uidA, uidB)`, `callPets`, `toggleFollow(uid)`, `openLook`, `openAdopt`/`openNest`/`openShop`/`openBook`/`openPets`/`closeModal`, `newPet`, `addXp`, `thumb(speciesId)`, `busy`, `CATALOG`;
-  `yard.me` is you — set `me.tx`/`me.tz` to walk somewhere). A fresh
+  selected pet, `breed(uidA, uidB)`, `callPets`, `toggleFollow(uid)`, `openLook`, `talkTo(shopId)`, `openBakery`, `openTravel`,
+  `runShow(uid)` + `showPick(i)` (the current trick order is in `window.__showSeq`), `openAdopt`/`openNest`/`openShop`/`openBook`/`openPets`/`closeModal`, `newPet`, `addXp`, `thumb(speciesId)`, `busy`, `CATALOG`;
+  `yard.me` is you — set `me.tx`/`me.tz` to walk somewhere; `yard.travel(id|'home')`, `yard.inside`, `yard.exitShop()`, `yard.shops`). A fresh
   profile opens the pick-your-first-pet welcome; seed `emmy.pets.save.v1` with `{"v":1,"started":true,...}` to skip it. The walk lasts 20 game-seconds,
   which is much longer in real time under headless SwiftShader — use generous timeouts.
 - `game.html` opens the character picker over everything on a fresh profile; click

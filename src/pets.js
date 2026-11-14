@@ -30,7 +30,7 @@ const NEEDS = [
   { k: "clean", ic: "🫧", name: "Clean", col: "#4aa8ff", rate: 1 / 70, act: "bath" },
   { k: "energy", ic: "💤", name: "Energy", col: "#9a6bff", rate: 1 / 55, act: "nap" },
 ];
-const xpNeed = (l) => 25 + l * 15;
+const xpNeed = (l) => 12 + l * 6; // easy to fill love hearts — from real care (petting is just for cuddles)
 const LOVE = ["💕 {n} loves you SO much!", "🥰 {n} gave you the biggest snuggle!", "💖 {n} thinks you're the best person ever!", "😍 {n} is so happy you're here!", "💗 {n} wants to be with you forever!", "🤗 Hug attack! {n} loves you!", "💞 {n}'s heart is full of love for you!", "😘 {n} gave you a little kiss!"];
 const loveLine = (p) => pick(LOVE).replace("{n}", esc(p.name));
 const rarOf = (p) => RARITIES[SP[p.sp].rar];
@@ -41,7 +41,7 @@ const pic = (sp, look = 0, size = 160) => { const u = thumb(sp, look, size); ret
 // --------------------------------------------------------------------------
 //  Save
 // --------------------------------------------------------------------------
-function fresh() { return { v: 1, coins: 100, pets: [], discovered: [], hats: [], seq: 1, adopt: null, last: Date.now(), started: false, babies: 0 }; }
+function fresh() { return { v: 1, coins: 100, pets: [], discovered: [], hats: [], seq: 1, adopt: null, last: Date.now(), started: false, babies: 0, treats: {} }; }
 function load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.v === 1) return { ...fresh(), ...s }; } catch {} return fresh(); }
 let S = load(), saveT = 0;
 function saveNow() { S.last = Date.now(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} }
@@ -104,25 +104,29 @@ let cur = null, busy = null, strokes = 0, moodT = 0, scrubs = 0, popKind = null;
 const hud = $("hud");
 const yard = createYard($("view"), {
   onTap(uid) { if (busy) return; if (cur === uid) { const p = byId(uid); speak(SP[p.sp].voice, p.baby); yard.hearts(uid, 4); yard.gesture("hug", 1); p.fun = Math.min(100, p.fun + 1); if (Math.random() < 0.5) toast(loveLine(p), 2000); renderPanel(); return; } select(uid); },
-  onVisit(uid, called) { const p = byId(uid); if (!p) return; p.fun = Math.min(100, p.fun + 2); if (Date.now() - (p.lastVisit || 0) > 20000) { p.lastVisit = Date.now(); addXp(p, 2); if (!called && !busy && !cur && Math.random() < 0.45) toast(loveLine(p), 2200); } if (Math.random() < 0.5) speak(SP[p.sp].voice, p.baby); save(); },
+  onVisit(uid, called) { const p = byId(uid); if (!p) return; p.fun = Math.min(100, p.fun + 2); if (Date.now() - (p.lastVisit || 0) > 20000) { p.lastVisit = Date.now(); if (!called && !busy && !cur && Math.random() < 0.45) toast(loveLine(p), 2200); } if (Math.random() < 0.5) speak(SP[p.sp].voice, p.baby); save(); },
   onPet(uid) {
     if (busy) return; const p = byId(uid); if (!p) return; strokes++;
-    p.fun = Math.min(100, p.fun + 3); addXp(p, 1.5);
+    p.fun = Math.min(100, p.fun + 3); // cuddles = fun + hearts floating up, but no love-heart levels
     const m = yard.pets.get(uid)?.m; if (m) { m.setMood("joy"); clearTimeout(moodT); moodT = setTimeout(() => m.setMood("happy"), 900); }
     if (strokes % 2 === 0) { yard.hearts(uid, 1); SFX.heart(); }
     if (strokes % 7 === 0) (Math.random() < 0.5 ? SFX.purr() : speak(SP[p.sp].voice, p.baby));
-    if (strokes % 12 === 0) addCoins(1);
     renderPanel(); save();
   },
   onScrub(uid) {
     if (busy !== "bath") return; scrubs++; $("bathFill").style.width = Math.min(100, (scrubs / 12) * 100) + "%";
-    if (scrubs === 12) { $("bathTxt").textContent = "💧 Rinse time! So sparkly!"; const p = byId(uid); yard.rinse(uid).then(() => { const was = p.clean; p.clean = 100; reward(p, 10, 4, was < 40); endMode(); toast(`✨ ${esc(p.name)} is squeaky clean!`); }); }
+    if (scrubs === 12) { $("bathTxt").textContent = "💧 Rinse time! So sparkly!"; const p = byId(uid); yard.rinse(uid).then(() => { const was = p.clean; p.clean = 100; reward(p, 10, 1, was < 40); endMode(); toast(`✨ ${esc(p.name)} is squeaky clean!`); }); }
   },
-  onCoin() { addCoins(5); toast("🐾 +5 paw coins!", 1400); },
+  onCoin() { addCoins(2); toast("🐾 +2 paw coins!", 1400); },
+  onEnter(id) { const S2 = yard.shops.find((x) => x.id === id); deselect(); closePop(); hud.classList.add("inside"); $("talkBtn").textContent = `💬 Talk to ${S2.who}`; toast(`${S2.ico} Welcome to the ${S2.name}!`, 2000); },
+  onExit() { hud.classList.remove("inside"); $("talkBtn").classList.remove("show"); },
+  onPrompt(def) { $("talkBtn").classList.toggle("show", !!def && !busy); },
+  onTalk(id) { talkTo(id); },
   onBg() { if (cur && !busy) deselect(); },
 }, LOOK_NOW);
 yard.start();
 for (const p of outside()) yard.add(p);
+setTimeout(() => { if (!S.adopt || !S.adopt.length) rollAdopt(); else yard.setAdopt(S.adopt); }, 0);
 setTimeout(() => $("loading").remove(), 350);
 
 function select(uid) {
@@ -141,7 +145,7 @@ function addXp(p, n) {
   if (p.lvl >= 10) p.xp = 0;
 }
 function levelUp(p) {
-  const bonus = 10 * p.lvl; SFX.level(); confetti(70); yard.sparkle(p.uid, 14); yard.hearts(p.uid, 8);
+  const bonus = p.lvl; SFX.level(); confetti(70); yard.sparkle(p.uid, 14); yard.hearts(p.uid, 8);
   const tr = TRICKS.find((t) => t.lvl === p.lvl);
   let msg = `💖 ${p.lvl} love hearts! ${esc(p.name)} loves you more than ever! +${bonus}🪙`;
   if (tr) msg += `<br>${tr.emo} New trick: <b>${tr.name}</b>!`;
@@ -194,6 +198,7 @@ $("pName").onclick = () => renamePet();
 $("pActs").addEventListener("click", (e) => { const b = e.target.closest("button[data-act]"); if (!b || busy || !cur) return; doAct(b.dataset.act); });
 $("pPop").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || b.disabled || busy) return; const p = byId(cur); if (!p) return;
   if (b.dataset.food) { closePop(); return feed(p, b.dataset.food); }
+  if (b.dataset.treat) { closePop(); return giveTreat(p, b.dataset.treat); }
   if (b.dataset.trick) { closePop(); return trick(p, b.dataset.trick); }
   if (b.dataset.hat != null) { p.hat = b.dataset.hat || null; SFX.pop(); yard.rebuild(p); yard.sparkle(p.uid, 6); save(); return openPop("dress-x", dressHtml(p)), (popKind = "dress"); }
   if (b.dataset.more === "rename") { closePop(); return renamePet(); }
@@ -203,7 +208,7 @@ $("pPop").addEventListener("click", (e) => { const b = e.target.closest("button"
 });
 function doAct(id) {
   const p = byId(cur); if (!p) return;
-  if (id === "feed") return openPop("feed", FOODS.map((f) => `<button data-food="${f.id}"><span>${f.emo}</span>${f.name}</button>`).join(""));
+  if (id === "feed") return openPop("feed", TREATS.filter((t) => (S.treats[t.id] || 0) > 0).map((t) => `<button data-treat="${t.id}" style="background:#fff0f6"><span>${t.emo}</span>${t.name} ×${S.treats[t.id]}</button>`).join("") + FOODS.map((f) => `<button data-food="${f.id}"><span>${f.emo}</span>${f.name}</button>`).join(""));
   if (id === "tricks") return openPop("tricks", TRICKS.map((t) => `<button data-trick="${t.id}" ${p.lvl < t.lvl ? "disabled" : ""}><span>${p.lvl < t.lvl ? "🔒" : t.emo}</span>${t.name}${p.lvl < t.lvl ? `<small>${t.lvl}❤️</small>` : ""}</button>`).join(""));
   if (id === "dress") return openPop("dress", dressHtml(p));
   if (id === "more") return openPop("more", `<button data-more="follow"><span>🐾</span>${p.follow ? "Stop following" : "Follow me!"}</button><button data-more="rename"><span>✏️</span>New name</button><button data-more="inside"><span>🏠</span>Go inside</button><button data-more="shop"><span>🎀</span>Boutique</button>`);
@@ -228,21 +233,21 @@ function feed(p, foodId) {
   yard.feed(p.uid, f.emo).then(() => {
     const fav = sp.fav === foodId; p.tummy = Math.min(100, p.tummy + (fav ? 60 : 40));
     if (fav) { toast(`⭐ ${f.emo} That's ${esc(p.name)}'s FAVORITE! Yummy!`); yard.hearts(p.uid, 6); SFX.win(); } else toast(`😋 ${esc(p.name)} loved the ${f.name.toLowerCase()}!`, 1800);
-    endBusy(); reward(p, fav ? 14 : 8, fav ? 5 : 3, was < 40);
+    endBusy(); reward(p, fav ? 14 : 8, 1, was < 40);
   });
 }
 function play(p) {
   if (sleepy(p)) return; startBusy("play"); const was = p.fun;
-  yard.play(p.uid).then(() => { p.fun = Math.min(100, p.fun + 30); p.energy = Math.max(0, p.energy - 8); toast(`🎾 Good fetch, ${esc(p.name)}!`, 1600); endBusy(); reward(p, 10, 4, was < 40); });
+  yard.play(p.uid).then(() => { p.fun = Math.min(100, p.fun + 30); p.energy = Math.max(0, p.energy - 8); toast(`🎾 Good fetch, ${esc(p.name)}!`, 1600); endBusy(); reward(p, 10, 1, was < 40); });
 }
 function nap(p) {
   if (p.energy >= 95) { toast(`😄 ${esc(p.name)} isn't sleepy — they want to play!`); return; }
   startBusy("nap"); const was = p.energy;
-  yard.nap(p.uid).then(() => { p.energy = 100; toast(`☀️ ${esc(p.name)} had a cozy nap!`, 1800); endBusy(); reward(p, 6, 2, was < 40); });
+  yard.nap(p.uid).then(() => { p.energy = 100; toast(`☀️ ${esc(p.name)} had a cozy nap!`, 1800); endBusy(); reward(p, 6, 0, was < 40); });
 }
 function trick(p, id) {
   const t = TRICKS.find((x) => x.id === id); startBusy("trick");
-  yard.trick(p.uid, id).then(() => { p.fun = Math.min(100, p.fun + 5); toast(`${t.emo} ${esc(p.name)} did a ${t.name}! Clap clap!`, 1600); endBusy(); reward(p, 4, 1, false); });
+  yard.trick(p.uid, id).then(() => { p.fun = Math.min(100, p.fun + 5); toast(`${t.emo} ${esc(p.name)} did a ${t.name}! Clap clap!`, 1600); endBusy(); reward(p, 4, 0, false); });
 }
 function bath(p) {
   if (p.clean >= 95) { toast(`✨ ${esc(p.name)} is already sparkly clean!`); return; }
@@ -254,10 +259,10 @@ function walk(p) {
   let found = 0, coins = 0; const was = p.fun; $("walkTxt").textContent = "🦮 Walkies! Tap the flowers and coins!"; SFX.whoosh(); music.quiet = true;
   yard.walk(p.uid, {
     onTick: (k) => ($("walkFill").style.width = k * 100 + "%"),
-    onFind: (kind) => { found++; if (kind === "🪙") { coins += 3; SFX.coin(); } else { coins += 1; SFX.sparkle(); } $("walkTxt").textContent = `🦮 Found ${found}! ${kind}`; },
+    onFind: (kind) => { found++; if (kind === "🪙") { coins += 1; SFX.coin(); } else SFX.sparkle(); $("walkTxt").textContent = `🦮 Found ${found}! ${kind}`; },
   }).then(() => {
     music.quiet = false; p.fun = Math.min(100, p.fun + 35); p.energy = Math.max(0, p.energy - 12);
-    toast(`🌼 What a lovely walk! You found ${found} thing${found === 1 ? "" : "s"}! +${coins}🪙`, 3000); endMode(); addCoins(coins); reward(p, 15 + found, 2, was < 40);
+    toast(`🌼 What a lovely walk! You found ${found} thing${found === 1 ? "" : "s"}!${coins ? ` +${coins}🪙` : ""}`, 3000); endMode(); addCoins(coins); reward(p, 15 + found, 0, was < 40);
     yard.hearts(p.uid, 5); speak(SP[p.sp].voice, p.baby);
   });
 }
@@ -288,7 +293,7 @@ function rollAdopt() {
   // Emmy's favorites (an elephant or a cassowary) show up most of the time
   if (Math.random() < 0.7 && !list.some((a) => a.sp === "elephant" || a.sp === "cassowary")) list[2] = { sp: pick(["elephant", "cassowary"]), look: 0, shiny: Math.random() < 0.05 };
   if (!list.some((a) => a.sp.includes("chicken"))) list[3] = { sp: pick(["chicken", "chicken", "bootchicken"]), look: Math.floor(Math.random() * 3) % 2, shiny: false }; // always a chicken!
-  S.adopt = list; save();
+  S.adopt = list; save(); yard.setAdopt(list);
 }
 const priceOf = (a) => ADOPT_PRICE[SP[a.sp].rar] * (a.shiny ? 2 : 1);
 function openAdopt() {
@@ -305,7 +310,7 @@ function openAdopt() {
   $("adoptNew").onclick = () => { rollAdopt(); SFX.whoosh(); openAdopt(); };
 }
 async function adopt(i) {
-  const a = S.adopt[i], c = priceOf(a); if (!a || S.coins < c) return; closeModal(); S.coins -= c; renderTop(); SFX.buy(); S.adopt.splice(i, 1); save();
+  const a = S.adopt[i], c = priceOf(a); if (!a || S.coins < c) return; closeModal(); S.coins -= c; renderTop(); SFX.buy(); S.adopt.splice(i, 1); yard.setAdopt(S.adopt); save();
   const isNew = discover(a.sp), sp = SP[a.sp];
   const name = await askName({ sp: a.sp, look: a.look, title: `Welcome home, little ${sp.name}!`, sub: `${chip(RARITIES[sp.rar])}${isNew ? ` <span class="newb">NEW in your Pet Book!</span>` : ""}<br>What will you call them?` });
   const p = newPet(a.sp, a.look, { shiny: a.shiny, name }); S.pets.push(p);
@@ -314,7 +319,7 @@ async function adopt(i) {
 function welcomePet(p, isNew) {
   if (outside().length > YARD_MAX) { p.inside = true; toast(`🏠 The yard is full, so ${esc(p.name)} is resting inside. Swap pets in 🐾 My Pets!`, 3600); }
   else { yard.add(p); setTimeout(() => { yard.sparkle(p.uid, 14); yard.hearts(p.uid, 5); speak(SP[p.sp].voice, p.baby); select(p.uid); }, 150); }
-  if (isNew) { addCoins(25); setTimeout(() => toast(`📖 New in your Pet Book! +25🪙`, 2200), 2800); }
+  if (isNew) { addCoins(5); setTimeout(() => toast(`📖 New in your Pet Book! +5🪙`, 2200), 2800); }
   confetti(); SFX.win(); renderTop(); save();
 }
 
@@ -361,7 +366,7 @@ async function breed(a, b) {
   const name = await askName({ sp: baby.sp, look: baby.look, title: `A baby ${sp.name} appeared! 🌟`, sub: `${chip(RARITIES[sp.rar])}${baby.shiny ? ` <span class="newb">✨ Sparkly!</span>` : ""}${isNew ? ` <span class="newb">NEW!</span>` : ""}${up ? `<br>🎉 A surprise rarer pet!` : ""}<br>Baby of ${esc(a.name)} and ${esc(b.name)}. What's their name?` });
   baby.name = name; addXp(a, 10); addXp(b, 10);
   busy = null; hud.classList.remove("busy");
-  if (isNew) addCoins(25 + sp.rar * 10);
+  if (isNew) addCoins(5);
   toast(`🍼 Say hi to ${esc(name)}! Care for them to help them grow up!`, 3200);
   renderTop(); save(); select(baby.uid);
 }
@@ -404,9 +409,10 @@ function openPets() {
 //  Top bar + buttons
 // --------------------------------------------------------------------------
 function renderTop() { $("coinsPill").textContent = `🪙 ${S.coins}`; $("petsPill").textContent = `🐾 ${S.pets.length}`; $("bookPill").textContent = `📖 ${S.discovered.length}/${SPECIES.length}`; }
-$("adoptBtn").onclick = () => !busy && openAdopt();
 $("nestBtn").onclick = () => !busy && openNest();
-$("shopBtn").onclick = () => !busy && openShop();
+$("travelBtn").onclick = () => !busy && openTravel();
+$("talkBtn").onclick = () => { const id = yard.inside; if (id && !busy) talkTo(id); };
+$("exitBtn").onclick = () => { if (!busy) yard.exitShop(); };
 $("callBtn").onclick = () => callPets();
 $("lookBtn").onclick = () => !busy && openLook();
 $("bookPill").onclick = () => !busy && openBook();
@@ -423,6 +429,87 @@ $("resetBtn").onclick = () => {
     <div class="col"><button class="act b-green" data-close>⬅ No, keep my pets!</button><button class="act b-peach" id="resetYes">↻ Yes, start over</button></div>`, { cls: "small" });
   $("resetYes").onclick = () => { localStorage.removeItem(KEY); removeEventListener("pagehide", saveNow); S = fresh(); saveNow(); location.reload(); };
 };
+
+// --------------------------------------------------------------------------
+//  🏘️ Pet Town: talking to shopkeepers, quick travel, the Treat Bakery
+// --------------------------------------------------------------------------
+function talkTo(id) {
+  if (busy) return; $("talkBtn").classList.remove("show");
+  if (id === "adopt") return openAdopt();
+  if (id === "boutique") return openShop();
+  if (id === "library") return openBook();
+  if (id === "bakery") return openBakery();
+  if (id === "show") return openShow();
+}
+function openTravel() {
+  const spots = [{ id: "home", ico: "🏡", name: "My Yard", sub: "Home sweet home" }, ...yard.shops.map((x) => ({ id: x.id, ico: x.ico, name: x.name, sub: x.who }))];
+  openModal(`<h2>🚀 Go to…</h2><p class="sub">Zoom anywhere in Pet Town!</p><div class="cards">${spots.map((p) => `<div class="card" data-go="${p.id}"><div class="pic" style="--rc:#ff9ec7;font-size:54px">${p.ico}</div><h3>${p.name}</h3><div class="sm">${p.sub}</div></div>`).join("")}</div>`, { cls: "wide" });
+  $("mbody").querySelectorAll("[data-go]").forEach((c) => (c.onclick = () => { closeModal(); deselect(); yard.travel(c.dataset.go); SFX.whoosh(); }));
+}
+const TREATS = [
+  { id: "love", name: "Love Treat", emo: "💝", price: 15, xp: 30, desc: "Fills up lots of love hearts!" },
+  { id: "rainbow", name: "Rainbow Cupcake", emo: "🧁", price: 40, xp: 80, desc: "TONS of love hearts, and fills every need!" },
+];
+function openBakery() {
+  openModal(`<h2>🧁 Treat Bakery</h2>
+    <div class="keeper"><span class="face">🐔</span><div>Bawk bawk! I'm Baker Bawkley. My treats are baked with extra love — give one to a pet and watch their love hearts grow!</div></div>
+    <div class="cards">${TREATS.map((t) => `<div class="card" style="cursor:default"><div class="pic" style="--rc:#ff9ec7">${t.emo}</div><h3>${t.name}</h3><div class="sm">${t.desc}</div><div class="sm">You have ${S.treats[t.id] || 0}</div>
+      <button class="act b-pink" data-buy="${t.id}" ${S.coins < t.price ? "disabled" : ""}>🪙 ${t.price}</button></div>`).join("")}</div>
+    <p class="sub" style="margin-top:12px">Give treats from a pet's 🍎 Feed menu.</p>`, { cls: "wide" });
+  $("mbody").querySelectorAll("[data-buy]").forEach((b) => (b.onclick = () => { const t = TREATS.find((x) => x.id === b.dataset.buy); if (S.coins < t.price) return; S.coins -= t.price; S.treats[t.id] = (S.treats[t.id] || 0) + 1; SFX.buy(); renderTop(); save(); toast(`${t.emo} One ${t.name}, fresh from the oven!`); openBakery(); }));
+}
+function giveTreat(p, id) {
+  const t = TREATS.find((x) => x.id === id); if (!t || !(S.treats[id] > 0)) return;
+  S.treats[id]--; startBusy("feed");
+  yard.feed(p.uid, t.emo).then(() => {
+    p.tummy = Math.min(100, p.tummy + 30); if (id === "rainbow") for (const n of NEEDS) p[n.k] = 100;
+    yard.hearts(p.uid, 10); SFX.win(); toast(`${t.emo} ${esc(p.name)} LOVED the ${t.name}! So many hearts!`, 2400); endBusy(); reward(p, t.xp, 0, false);
+  });
+}
+
+// --------------------------------------------------------------------------
+//  🎪 The Pet Show — watch your pet's tricks, then do them again in order.
+//  A fun way to earn coins… but only a few (1 + 1 + 2 + 3 = 7 at most).
+// --------------------------------------------------------------------------
+const SHOW_TRICKS = [{ id: "spin", emo: "🌀", name: "Spin" }, { id: "jump", emo: "⬆️", name: "Jump" }, { id: "dance", emo: "💃", name: "Dance" }, { id: "roll", emo: "🔄", name: "Roll" }];
+const SHOW_PAY = [1, 1, 2, 3];
+$("showBtns").innerHTML = SHOW_TRICKS.map((t, i) => `<button data-sh="${i}"><span>${t.emo}</span>${t.name}</button>`).join("");
+let showInput = null;
+$("showBtns").addEventListener("click", (e) => { const b = e.target.closest("button[data-sh]"); if (b && showInput && !b.disabled) showInput(+b.dataset.sh); });
+function openShow() {
+  const list = outside();
+  openModal(`<h2>🎪 The Pet Show</h2>
+    <div class="keeper"><span class="face">🪩</span><div>Bawk and roll! I'm DJ Cluck! Pick a pet to put on a show. Watch the tricks they do, then tap the same tricks in the same order. Each round you get right earns a few coins!</div></div>
+    ${list.length ? `<div class="cards">${list.map((p) => `<div class="card" data-star="${p.uid}"><div class="pic" style="--rc:${rarOf(p).color}">${pic(p.sp, p.look)}</div><h3>${esc(p.name)}</h3><div class="sm">${SP[p.sp].name}</div></div>`).join("")}</div>` : `<p class="sub">Bring a pet out to the yard first!</p>`}`, { cls: "wide" });
+  $("mbody").querySelectorAll("[data-star]").forEach((c) => (c.onclick = () => { closeModal(); runShow(byId(c.dataset.star)); }));
+}
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+async function runShow(p) {
+  if (!p || busy) return; busy = "show"; hud.classList.add("showing"); $("talkBtn").classList.remove("show"); music.quiet = true;
+  yard.showStart(p); const btns = [...$("showBtns").children], setBtns = (on) => btns.forEach((b) => (b.disabled = !on));
+  const say = (t) => ($("showTxt").innerHTML = t); let earned = 0, round = 0;
+  say(`🎤 Presenting… <b>${esc(p.name)}</b>!`); setBtns(false); SFX.win(); await wait(1500);
+  for (round = 0; round < 4; round++) {
+    const seq = Array.from({ length: round + 2 }, () => Math.floor(Math.random() * 4)); window.__showSeq = seq; // (tests read this)
+    say(`👀 Round ${round + 1}: watch ${esc(p.name)}!`); await wait(700);
+    for (const i of seq) { btns[i].classList.add("lit"); await yard.showTrick(SHOW_TRICKS[i].id); btns[i].classList.remove("lit"); await wait(180); }
+    say(`👉 Your turn! Tap the ${seq.length} tricks in order`); setBtns(true);
+    let ok = true;
+    for (let k = 0; k < seq.length; k++) {
+      const pickI = await new Promise((r) => (showInput = r)); showInput = null; setBtns(false);
+      if (pickI !== seq[k]) { ok = false; break; }
+      SFX.note(k + 2); await yard.showTrick(SHOW_TRICKS[pickI].id); setBtns(true);
+    }
+    setBtns(false);
+    if (!ok) break;
+    earned += SHOW_PAY[round]; yard.showCheer(true); SFX.ding(); say(`🌟 Perfect! +${SHOW_PAY[round]}🪙`); addXp(p, 6); await wait(1300);
+  }
+  yard.showCheer(round >= 4);
+  const msg = round >= 4 ? `🏆 A PERFECT show! The crowd goes wild for ${esc(p.name)}!` : round === 0 ? `💕 So close! ${esc(p.name)} had so much fun on stage!` : `👏 What a show! ${esc(p.name)} got ${round} round${round === 1 ? "" : "s"} right!`;
+  say(msg); if (round >= 4) confetti(90); await wait(2000);
+  if (earned) addCoins(earned); toast(`${msg}${earned ? ` +${earned}🪙` : ""}`, 3200);
+  yard.showEnd(); hud.classList.remove("showing"); busy = null; music.quiet = false; renderTop(); save();
+}
 
 // --------------------------------------------------------------------------
 //  👕 My look — you, in a cozy animal onesie
@@ -469,6 +556,6 @@ if (!S.started) welcome();
 window.__pets = {
   get state() { return S; }, yard, select, deselect, byId, newPet, addXp, discover, save: saveNow,
   feed: (food = "kibble") => feed(byId(cur), food), play: () => play(byId(cur)), nap: () => nap(byId(cur)), walk: () => walk(byId(cur)), bath: () => bath(byId(cur)), trick: (id) => trick(byId(cur), id),
-  breed: (a, b) => breed(byId(a), byId(b)), callPets, openLook, toggleFollow: (uid) => toggleFollow(byId(uid)), thumb, openAdopt, openNest, openShop, openBook, openPets, closeModal, get busy() { return busy; },
+  breed: (a, b) => breed(byId(a), byId(b)), runShow: (uid) => runShow(byId(uid)), showPick: (i) => showInput && showInput(i), openBakery, openTravel, talkTo, callPets, openLook, toggleFollow: (uid) => toggleFollow(byId(uid)), thumb, openAdopt, openNest, openShop, openBook, openPets, closeModal, get busy() { return busy; },
   CATALOG: { SPECIES, RARITIES, FOODS, HATS, TRICKS },
 };

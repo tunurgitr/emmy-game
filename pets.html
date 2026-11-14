@@ -65,6 +65,21 @@
     #pPop button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
     @media (max-width: 620px) { .acts { grid-template-columns: repeat(4, 1fr); } .needs { grid-template-columns: repeat(2, 1fr); gap: 5px 10px; } .acts button span { font-size: 23px; } }
 
+    /* inside a store */
+    #shopBar { position: absolute; left: 50%; bottom: max(26px, calc(env(safe-area-inset-bottom) + 16px)); transform: translateX(-50%); display: none; gap: 10px; flex-wrap: wrap; justify-content: center; width: max-content; max-width: 96vw; }
+    #hud.inside #shopBar { display: flex; } #hud.inside #homeBar, #hud.inside #hint, #hud.inside #petsPill { display: none; }
+    #talkBtn { display: none; animation: pop .3s cubic-bezier(.2,1.6,.4,1); } #talkBtn.show { display: inline-block; }
+    @keyframes pop { from { transform: scale(.6); } }
+    /* the pet show */
+    #showBar { position: absolute; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, calc(100vw - 16px)); background: var(--cream); border: 4px solid var(--ink); border-radius: 24px; box-shadow: 0 5px 0 var(--ink); padding: 10px; text-align: center; display: none; }
+    #hud.showing #showBar { display: block; } #hud.showing #shopBar, #hud.showing .topbar .left { display: none; }
+    #showTxt { font-weight: 700; font-size: 18px; margin-bottom: 8px; min-height: 24px; }
+    #showBtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    #showBtns button { display: flex; flex-direction: column; align-items: center; font-weight: 700; font-size: 14px; padding: 8px 2px; border: 3px solid var(--ink); border-radius: 18px; background: #fff; box-shadow: 0 4px 0 var(--ink); cursor: pointer; }
+    #showBtns button span { font-size: 34px; line-height: 1.1; }
+    #showBtns button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+    #showBtns button:disabled { opacity: .6; cursor: default; }
+    #showBtns button.lit { background: #ffe066; opacity: 1; transform: scale(1.08); }
     /* bath + walk bars */
     .modebar { position: absolute; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(520px, calc(100vw - 20px)); background: var(--cream); border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 var(--ink); padding: 10px 14px; text-align: center; font-weight: 700; font-size: 17px; display: none; }
     .modebar.show { display: block; }
@@ -154,11 +169,12 @@
     </div>
     <div id="homeBar">
       <button class="act b-gold" id="callBtn">📣 Here, pets!</button>
-      <button class="act b-blue" id="adoptBtn">🏠 Adopt</button>
       <button class="act b-pink" id="nestBtn">💞 Love Nest</button>
-      <button class="act b-purple" id="shopBtn">🎀 Boutique</button>
+      <button class="act b-blue" id="travelBtn">🚀 Go to…</button>
     </div>
-    <div id="hint">🐾 Tap a pet to cuddle • walk with the joystick, arrow keys or by tapping the grass</div>
+    <div id="hint">🐾 Tap a pet to cuddle • walk down the path to 🏘️ Pet Town • or 🚀 Go to…</div>
+    <div id="shopBar"><button class="act b-pink" id="talkBtn">💬 Talk</button><button class="act b-white" id="exitBtn">🚪 Go outside</button></div>
+    <div id="showBar"><div id="showTxt">🎤 Showtime!</div><div id="showBtns"></div></div>
     <div id="panel">
       <div class="ptop">
         <div class="who">
