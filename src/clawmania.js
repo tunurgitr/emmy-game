@@ -86,7 +86,7 @@ document.querySelectorAll(".modal").forEach((m) => m.addEventListener("pointerdo
 // --------------------------------------------------------------------------
 let hall = null;
 function stationCard(i, st) {
-  const el = $("station");
+  const el = $("station"); el.classList.toggle("off", !st); if (!st) return;
   if (st.kind === "machine") {
     const M = st.m, L = luckOf(M), full = L >= M.luck, total = poolOf(M).length;
     const owned = poolOf(M).filter((p) => state.owned[p.id]).length;
@@ -105,7 +105,8 @@ function stationCard(i, st) {
   $("stGo").onclick = () => { SFX.tap(); openStation(i); };
 }
 function openStation(i) { const st = STATIONS[i]; if (st.kind === "machine") openMachine(st.m); else if (st.kind === "polish") startPolish(); else openCounter(); }
-$("prevSt").onclick = () => hall.select(hall.sel - 1); $("nextSt").onclick = () => hall.select(hall.sel + 1);
+$("prevSt").onclick = () => hall.walkTo((hall.sel < 0 ? nearSt() : hall.sel) - 1); $("nextSt").onclick = () => hall.walkTo((hall.sel < 0 ? nearSt() : hall.sel) + 1);
+const nearSt = () => { const a = Math.atan2(hall.me.x, -hall.me.z); return Math.round(a / 0.34 + (STATIONS.length - 1) / 2); };
 function goHall() { fadeTo(() => { stage.show(hall); setMode("hall"); stationCard(hall.sel, STATIONS[hall.sel]); }); }
 $("freeBtn").onclick = () => { state.freeAt = Date.now() + FREE_EVERY; $("freeBtn").style.display = "none"; addCoins(5); SFX.sparkle(); toast("A gift from the arcade! +5 🪙"); };
 setInterval(() => { $("freeBtn").style.display = mode === "hall" && Date.now() >= state.freeAt ? "block" : "none"; }, 1000);
@@ -282,7 +283,7 @@ function startPolish() {
 // --------------------------------------------------------------------------
 setTimeout(() => {
   hall = createHall(stage, {
-    select: (i, st) => stationCard(i, st), open: (i) => openStation(i),
+    select: (i, st) => stationCard(i, st), open: (i) => openStation(i), canWalk: () => mode === "hall" && !modalOpen,
     egg(n, at, ch) { addCoins(n, at); toast(ch.golden ? `A golden egg from the golden hen! +${n} 🪙` : `Bawk! She laid an egg full of coins! +${n} 🪙`); },
     chickenBusy() { toast("She's having a little rest — try another chicken! 🐔"); },
   });

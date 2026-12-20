@@ -264,3 +264,23 @@ export const PLUSH_INFO = {
   dino: { name: "Dino Plush", emoji: "🦖", v: 30, grip: 0.7 }, octo: { name: "Octo Plush", emoji: "🐙", v: 20, grip: 0.85 }, whale: { name: "Whale Plush", emoji: "🐳", v: 22, grip: 0.8 },
   star: { name: "Star Squishy", emoji: "⭐", v: 45, grip: 0.55 }, gift: { name: "Mystery Gift", emoji: "🎁", v: 60, grip: 0.5 }, unicorn: { name: "Mini Unicorn", emoji: "🦄", v: 40, grip: 0.6 }, duck: { name: "Rubber Ducky", emoji: "🐤", v: 12, grip: 0.9 },
 };
+
+// ---- a friendly hen (the family loves chickens!) — faceless-safe parts for animating ----
+//  returns { group, neck (peck by rotating .x), wings, legs, body }. gold: a shiny golden hen.
+export function makeHen({ color = 0xfaf3e6, s = 1, gold = false } = {}) {
+  const g = new THREE.Group();
+  const feather = gold ? mat.gloss(0xffcf40, { metalness: 0.35, emissive: 0x7a5200, emissiveIntensity: 0.25 }) : mat.std(color, { roughness: 0.95 });
+  const red = mat.std(0xd8323c, { roughness: 0.6 }), orange = mat.gloss(0xf6a623);
+  const body = sphere(0.3, feather, 0, 0.42, 0, 20); body.scale.set(0.85, 0.82, 1.1); g.add(body);
+  const tail = sphere(0.16, feather, 0, 0.62, -0.3, 14); tail.scale.set(0.6, 1.2, 0.7); tail.rotation.x = -0.5; g.add(tail);
+  const wings = [-1, 1].map((sx) => { const w = sphere(0.18, feather, sx * 0.24, 0.44, -0.02, 14); w.scale.set(0.35, 0.7, 1.05); g.add(w); return w; });
+  const legs = [-1, 1].map((sx) => { const l = cyl(0.022, 0.022, 0.2, orange, 6, sx * 0.1, 0.12, 0.02); g.add(l); g.add(box(0.1, 0.02, 0.12, orange, sx * 0.1, 0.02, 0.05)); return l; });
+  const neck = new THREE.Group(); neck.position.set(0, 0.6, 0.2); g.add(neck);
+  neck.add(sphere(0.15, feather, 0, 0.15, 0.06, 18));
+  [-0.06, 0, 0.06].forEach((z, i) => neck.add(sphere(i === 1 ? 0.055 : 0.045, red, 0, 0.3 - Math.abs(z) * 0.4, 0.05 + z, 10))); // comb
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.1, 10), orange); beak.rotation.x = Math.PI / 2; beak.position.set(0, 0.13, 0.25); neck.add(beak);
+  const wattle = sphere(0.033, red, 0, 0.06, 0.2, 10); wattle.scale.set(0.8, 1.3, 0.8); neck.add(wattle);
+  for (const sx of [-1, 1]) { neck.add(sphere(0.026, mat.std(0x111111), sx * 0.1, 0.18, 0.155, 10)); neck.add(sphere(0.009, mat.basic(0xffffff), sx * 0.1 + 0.006, 0.19, 0.178, 6)); }
+  g.scale.setScalar(s);
+  return { group: g, neck, wings, legs, body };
+}

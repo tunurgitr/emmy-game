@@ -1,7 +1,8 @@
 // ==========================================================================
 //  Clawmania — the arcade hall. A round neon room with every claw machine in
 //  an arc, the 🧽 Polish-the-Glass job on one end and the 🎟️ Prize Counter on
-//  the other. Swipe (or use the arrows) to look around; tap a machine to play.
+//  the other. YOU walk around in it (joystick on the left, arrows/WASD, or tap
+//  the carpet) — walk up to a machine and its card pops up; tap it to play.
 //  Chickens 🐔 wander the carpet — tap one and she lays an egg full of coins!
 // ==========================================================================
 import { THREE, MAT, canvasTex, signTex, blobShadow, clamp, damp } from "./stage.js";
@@ -9,17 +10,22 @@ import { buildMachine, buildRoom, settledPile, CLAW_TOP } from "./machine.js";
 import { capsuleInstances, makeChicken, buildPrize, rbox, cyl, sphere } from "./models.js";
 import { MACHINES, TICKET_PRIZES } from "./data.js";
 import { SFX } from "./audio.js";
+import { makeAvatar, DEFAULT_LOOK } from "../pet3d/avatar.js";
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const RAD = 3.4, STEP = 0.34;
 export const STATIONS = [{ kind: "polish" }, ...MACHINES.map((m) => ({ kind: "machine", m })), { kind: "counter" }];
 const angleOf = (i) => (i - (STATIONS.length - 1) / 2) * STEP;
+const WALK_R = 2.5, SPOT_R = 2.3, A_MIN = angleOf(0) - 0.45, A_MAX = angleOf(STATIONS.length - 1) + 0.45;
+const spotOf = (i) => { const a = angleOf(i); return { x: Math.sin(a) * SPOT_R, z: -Math.cos(a) * SPOT_R }; };
+const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+const myLook = () => { try { return { ...DEFAULT_LOOK, onesie: "chicken", ...JSON.parse(localStorage.getItem("emmy.pets.avatar") || "{}") }; } catch { return { ...DEFAULT_LOOK, onesie: "chicken" }; } };
 
 export function createHall(stage, ev = {}) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color("#100820"); scene.environment = stage.envTex; scene.environmentIntensity = 0.5; scene.fog = new THREE.Fog("#100820", 8, 18);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color("#100820"); scene.environment = stage.envTex; scene.environmentIntensity = 0.38; scene.fog = new THREE.Fog("#100820", 8, 18);
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 50);
   buildRoom(scene);
-  const key = new THREE.DirectionalLight("#fff0f8", 1.4); key.position.set(0, 6, 2); scene.add(key);
-  [["#ff3fa4", -3, 1], ["#3ef0ff", 3, 1], ["#ffe14a", 0, -2.5]].forEach(([c, x, z]) => { const p = new THREE.PointLight(c, 6, 7); p.position.set(x, 3, z); scene.add(p); });
+  const key = new THREE.DirectionalLight("#fff0f8", 1.0); key.position.set(0, 6, 2); scene.add(key);
+  [["#ff3fa4", -3, 1], ["#3ef0ff", 3, 1], ["#ffe14a", 0, -2.5]].forEach(([c, x, z]) => { const p = new THREE.PointLight(c, 4, 7); p.position.set(x, 3, z); scene.add(p); });
   const tapTargets = [], cabs = [];
   const placeAt = (obj, i, r = RAD) => { const a = angleOf(i); obj.position.set(Math.sin(a) * r, 0, -Math.cos(a) * r); obj.rotation.y = -a; scene.add(obj); };
   // the machines
@@ -61,20 +67,54 @@ export function createHall(stage, ev = {}) {
     egg.position.copy(ch.pos).add(V(Math.sin(ch.yaw + Math.PI) * 0.18, 0.06, Math.cos(ch.yaw + Math.PI) * 0.18)); egg.castShadow = true; scene.add(egg); eggs.push({ m: egg, t: 0, golden });
   }
 
-  // camera + selection
-  let sel = 1, yaw = angleOf(1), yawT = yaw, drag = null;
-  const select = (i, quiet) => { sel = clamp(i, 0, STATIONS.length - 1); yawT = angleOf(sel); if (!quiet) SFX.tap(); ev.select && ev.select(sel, STATIONS[sel]); };
+  // 🧒 YOU — the same walking buddy as in Pet Pals (in a chicken onesie if you haven't picked a look yet!)
+  const you = makeAvatar(myLook()), AV = 0.6; you.root.scale.setScalar(AV); you.root.add(blobShadow(0.5, 0.45)); scene.add(you.root);
+  const st0 = spotOf(1), me = { x: st0.x * 0.8, z: st0.z * 0.8, yaw: Math.PI, tx: null, tz: null, go: -1, speed: 0, wave: 0 };
+  let sel = -1, camYaw = angleOf(1), drag = null;
+  const select = (i, quiet) => { if (i === sel) return; sel = i; if (!quiet && i >= 0) SFX.tap(); ev.select && ev.select(sel, STATIONS[sel]); };
+  const walkTo = (i) => { i = clamp(i, 0, STATIONS.length - 1); const p = spotOf(i); me.tx = p.x; me.tz = p.z; me.go = i; };
+  // joystick (touch, left side) + keys
+  const joyEl = document.createElement("div"), knob = document.createElement("div");
+  joyEl.style.cssText = "position:fixed;width:120px;height:120px;margin:-60px 0 0 -60px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,63,164,.6);display:none;pointer-events:none;z-index:6";
+  knob.style.cssText = "position:absolute;left:32px;top:32px;width:50px;height:50px;border-radius:50%;background:#ff3fa4;border:3px solid #fff;box-shadow:0 0 14px #ff3fa4"; joyEl.appendChild(knob); document.body.appendChild(joyEl);
+  const joy = { id: null, cx: 0, cy: 0, x: 0, y: 0 }, keys = new Set(), KEYS = ["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"];
+  const active = () => stage.view === api && (!ev.canWalk || ev.canWalk());
+  addEventListener("keydown", (e) => { if (!active() || (e.target.closest && e.target.closest("input,textarea"))) return; const k = e.key.toLowerCase(); if (KEYS.includes(k)) { keys.add(k); e.preventDefault(); } if ((k === " " || k === "enter") && sel >= 0) { e.preventDefault(); ev.open && ev.open(sel, STATIONS[sel]); } });
+  addEventListener("keyup", (e) => keys.delete(e.key.toLowerCase())); addEventListener("blur", () => keys.clear());
+  const ground = new THREE.Plane(V(0, 1, 0), 0), gp = V();
+
+  function moveMe(dt) {
+    let ix = joy.x, iy = -joy.y; if (!active()) ix = iy = 0;
+    if (keys.has("a") || keys.has("arrowleft")) ix -= 1; if (keys.has("d") || keys.has("arrowright")) ix += 1; if (keys.has("w") || keys.has("arrowup")) iy += 1; if (keys.has("s") || keys.has("arrowdown")) iy -= 1;
+    const mag = Math.min(1, Math.hypot(ix, iy)), fx = Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = Math.sin(camYaw); let dx = 0, dz = 0, spd = 0;
+    if (mag > 0.15) { me.tx = null; me.go = -1; const il = Math.hypot(ix, iy); dx = (rx * ix + fx * iy) / il; dz = (rz * ix + fz * iy) / il; spd = 1.7 * mag; }
+    else if (me.tx != null) { const ddx = me.tx - me.x, ddz = me.tz - me.z, d = Math.hypot(ddx, ddz); if (d < 0.06) { me.tx = null; if (me.go >= 0) { const a = angleOf(me.go); me.yaw = wrapA(me.yaw); me.face = Math.atan2(Math.sin(a), -Math.cos(a)); select(me.go, true); me.go = -1; } } else { dx = ddx / d; dz = ddz / d; spd = Math.min(1.7, d * 4 + 0.4); } }
+    if (spd > 0) { me.x += dx * spd * dt; me.z += dz * spd * dt; me.yaw += wrapA(Math.atan2(dx, dz) - me.yaw) * Math.min(1, dt * 10); me.face = null; }
+    else if (me.face != null) me.yaw += wrapA(me.face - me.yaw) * Math.min(1, dt * 8);
+    me.speed = damp(me.speed, spd, 10, dt);
+    // stay on the carpet in front of the machines (and not too far back)
+    const r = Math.hypot(me.x, me.z); if (r > WALK_R) { me.x *= WALK_R / r; me.z *= WALK_R / r; } me.z = Math.min(me.z, 1.3);
+    const pa = Math.atan2(me.x, -me.z); if (r > 1.0 && (pa < A_MIN || pa > A_MAX)) { const a = clamp(pa, A_MIN, A_MAX); me.x = Math.sin(a) * r; me.z = -Math.cos(a) * r; }
+    // nearest station in front of you
+    let best = -1, bd = 0.85; for (let i = 0; i < STATIONS.length; i++) { const p = spotOf(i), d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd) { bd = d; best = i; } }
+    if (me.go < 0 || best === me.go) select(best);
+    // the camera follows from behind, turning to face the machines in front of you
+    if (r > 0.9 && !drag?.look) camYaw += wrapA(clamp(pa, angleOf(0), angleOf(STATIONS.length - 1)) - camYaw) * Math.min(1, dt * 2.2);
+    you.root.position.set(me.x, 0, me.z); you.root.rotation.y = me.yaw; me.wave = Math.max(0, me.wave - dt);
+    you.update(dt, performance.now() / 1000, me.speed, me.speed > 0.2 ? "walk" : me.wave > 0 ? "cheer" : "idle");
+  }
 
   function update(dt, t) {
-    yaw = damp(yaw, yawT, 6, dt);
-    const back = 1.35, asp = camera.aspect, extra = asp < 0.8 ? (0.8 - asp) * 3.2 : 0;
-    camera.position.set(-Math.sin(yaw) * (back + extra), 1.5 + extra * 0.15, Math.cos(yaw) * (back + extra)); camera.lookAt(Math.sin(yaw) * RAD, 1.12, -Math.cos(yaw) * RAD);
-    cabs.forEach((c, i) => c.tick(dt, i + 1 === sel ? 0 : 0));
+    moveMe(dt);
+    const asp = camera.aspect, back = 2.05 + (asp < 0.8 ? (0.8 - asp) * 2.6 : 0), fx = Math.sin(camYaw), fz = -Math.cos(camYaw);
+    camera.position.set(me.x - fx * back, 2.05 + back * 0.1, me.z - fz * back); camera.lookAt(me.x + fx * 2.4, 0.85, me.z + fz * 2.4);
+    cabs.forEach((c) => c.tick(dt, 0));
     for (const ch of chickens) {
       const d = ch.tgt.clone().sub(ch.pos); d.y = 0; const dist = d.length();
       if (ch.peck > 0) { ch.peck -= dt; ch.head.rotation.x = Math.max(0, Math.sin(ch.peck * 14)) * 0.9; ch.body.rotation.x = Math.max(0, Math.sin(ch.peck * 14)) * 0.25; }
-      else if (dist > 0.05 && ch.wait <= 0) { const sp = 0.42; ch.pos.addScaledVector(d.normalize(), Math.min(dist, sp * dt)); ch.yaw = Math.atan2(d.x, d.z); ch.walk += dt * 12; ch.head.rotation.x = 0; ch.body.rotation.x = 0; }
-      else { ch.wait -= dt; if (ch.wait <= 0 && dist <= 0.05) { const a = yawT + (Math.random() - 0.5) * 0.9, r = 2.0 + Math.random() * 0.75; ch.tgt.set(Math.sin(a) * r, 0, -Math.cos(a) * r); ch.wait = 0.6 + Math.random() * 3; if (Math.random() < 0.25) ch.peck = 0.9; } ch.head.rotation.x = damp(ch.head.rotation.x, 0, 6, dt); }
+      { const ax = ch.pos.x - me.x, az = ch.pos.z - me.z, ad = Math.hypot(ax, az); if (ad < 0.32 && ad > 0.001) { ch.pos.x = me.x + (ax / ad) * 0.32; ch.pos.z = me.z + (az / ad) * 0.32; } } // scoot out of your way
+      if (ch.peck > 0) {} else if (dist > 0.05 && ch.wait <= 0) { const sp = 0.42; ch.pos.addScaledVector(d.normalize(), Math.min(dist, sp * dt)); ch.yaw = Math.atan2(d.x, d.z); ch.walk += dt * 12; ch.head.rotation.x = 0; ch.body.rotation.x = 0; }
+      else { ch.wait -= dt; if (ch.wait <= 0 && dist <= 0.05) { const a = camYaw + (Math.random() - 0.5) * 1.1, r = 1.1 + Math.random() * 1.3; ch.tgt.set(Math.sin(a) * r, 0, -Math.cos(a) * r); ch.wait = 0.6 + Math.random() * 3; if (Math.random() < 0.25) ch.peck = 0.9; } ch.head.rotation.x = damp(ch.head.rotation.x, 0, 6, dt); }
       ch.hop = Math.max(0, ch.hop - dt * 2.5);
       ch.group.position.set(ch.pos.x, Math.abs(Math.sin(ch.walk)) * 0.025 + Math.sin(ch.hop * Math.PI) * 0.18, ch.pos.z); ch.group.rotation.y = damp(ch.group.rotation.y, ch.yaw, 8, dt);
       ch.legs[0].rotation.x = Math.sin(ch.walk) * 0.5; ch.legs[1].rotation.x = -Math.sin(ch.walk) * 0.5; ch.cool = Math.max(0, ch.cool - dt);
@@ -84,16 +124,26 @@ export function createHall(stage, ev = {}) {
   }
   function screenOf(v) { const p = v.clone().project(camera); return { x: ((p.x + 1) / 2) * innerWidth, y: ((1 - p.y) / 2) * innerHeight }; }
   function pointer(type, e) {
-    if (type === "down") drag = { x: e.clientX, yaw: yawT, moved: 0 };
-    else if (type === "move" && drag) { const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); if (drag.moved > 8) yawT = clamp(drag.yaw - dx * 0.004, angleOf(0) - 0.2, angleOf(STATIONS.length - 1) + 0.2); }
-    else if (type === "up" && drag) {
-      const tapped = drag.moved <= 8; drag = null;
-      if (!tapped) { select(Math.round(yawT / STEP + (STATIONS.length - 1) / 2), true); return; }
-      const hit = stage.pick(e, [...chickens.map((c) => c.group), ...tapTargets]); if (!hit) return;
-      let o = hit.object; while (o && !o.userData.chicken && o.userData.station === undefined) o = o.parent; if (!o) return;
-      if (o.userData.chicken) { const ch = o.userData.chicken; ch.tgt.copy(ch.pos); ch.wait = 1.2; ch.hop = 1; SFX.bawk(); if (ch.cool > 0) { ev.chickenBusy && ev.chickenBusy(ch); return; } ch.cool = 14; ch.peck = 0.8; setTimeout(() => { layEgg(ch); SFX.eggPop(); ev.egg && ev.egg(ch.golden ? 5 : 1 + Math.floor(Math.random() * 3), screenOf(ch.pos.clone().add(V(0, 0.2, 0))), ch); }, 700); return; }
-      const i = o.userData.station; if (i === sel) ev.open && ev.open(sel, STATIONS[sel]); else select(i);
-    } else if (type === "cancel") drag = null;
+    if (type === "down") {
+      if (e.pointerType !== "mouse" && joy.id == null && e.clientX < innerWidth * 0.4 && e.clientY > innerHeight * 0.35) { joy.id = e.pointerId; joy.cx = e.clientX; joy.cy = e.clientY; joy.x = joy.y = 0; joyEl.style.left = e.clientX + "px"; joyEl.style.top = e.clientY + "px"; joyEl.style.display = "block"; knob.style.transform = ""; return; }
+      drag = { id: e.pointerId, x: e.clientX, moved: 0, yaw: camYaw };
+    } else if (type === "move") {
+      if (e.pointerId === joy.id) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const d = Math.hypot(dx, dy); if (d > 46) { dx *= 46 / d; dy *= 46 / d; } joy.x = dx / 46; joy.y = dy / 46; knob.style.transform = `translate(${dx}px,${dy}px)`; return; }
+      if (drag && e.pointerId === drag.id) { const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); if (drag.moved > 10) { drag.look = true; camYaw = clamp(drag.yaw - dx * 0.004, A_MIN, A_MAX); } }
+    } else if (type === "up" || type === "cancel") {
+      if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; joyEl.style.display = "none"; return; }
+      if (!drag || e.pointerId !== drag.id) return; const tapped = drag.moved <= 10 && type === "up"; drag = null; if (!tapped) return;
+      const hit = stage.pick(e, [...chickens.map((c) => c.group), ...tapTargets]);
+      let o = hit && hit.object; while (o && !o.userData.chicken && o.userData.station === undefined) o = o.parent;
+      if (o && o.userData.chicken) { const ch = o.userData.chicken; ch.tgt.copy(ch.pos); ch.wait = 1.2; ch.hop = 1; SFX.bawk(); me.wave = 1.2; me.face = Math.atan2(ch.pos.x - me.x, ch.pos.z - me.z); if (ch.cool > 0) { ev.chickenBusy && ev.chickenBusy(ch); return; } ch.cool = 14; ch.peck = 0.8; setTimeout(() => { layEgg(ch); SFX.eggPop(); ev.egg && ev.egg(ch.golden ? 5 : 1 + Math.floor(Math.random() * 3), screenOf(ch.pos.clone().add(V(0, 0.2, 0))), ch); }, 700); return; }
+      if (o) { const i = o.userData.station; if (i === sel) ev.open && ev.open(sel, STATIONS[sel]); else { walkTo(i); SFX.tap(); } return; }
+      // tap the carpet: walk there
+      if (stage.ray(e, camera).intersectPlane(ground, gp)) { me.tx = gp.x; me.tz = gp.z; me.go = -1; }
+    }
   }
-  return { scene, camera, bloom: 0.45, update, pointer, select, get sel() { return sel; }, chickens, STATIONS, enter() { ev.select && ev.select(sel, STATIONS[sel]); } };
+  const api = { scene, camera, bloom: 0.32, update, pointer, chickens, STATIONS, me, you,
+    select: (i) => walkTo(i), get sel() { return sel; }, walkTo,
+    teleport(i) { const p = spotOf(clamp(i, 0, STATIONS.length - 1)); me.x = p.x; me.z = p.z; me.tx = null; me.go = -1; camYaw = angleOf(i); me.yaw = me.face = Math.atan2(Math.sin(angleOf(i)), -Math.cos(angleOf(i))); },
+    enter() { joyEl.style.display = "none"; joy.id = null; ev.select && ev.select(sel, STATIONS[sel]); }, leave() { joyEl.style.display = "none"; joy.id = null; keys.clear(); } };
+  return api;
 }

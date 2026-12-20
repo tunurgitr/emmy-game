@@ -30,7 +30,7 @@ const NEEDS = [
   { k: "clean", ic: "🫧", name: "Clean", col: "#4aa8ff", rate: 1 / 70, act: "bath" },
   { k: "energy", ic: "💤", name: "Energy", col: "#9a6bff", rate: 1 / 55, act: "nap" },
 ];
-const xpNeed = (l) => 12 + l * 6; // easy to fill love hearts — from real care (petting is just for cuddles)
+const xpNeed = (l) => 5 + l * 2; // SUPER easy love hearts — cuddles, care, or just hanging out together all count (care is a bonus, never required)
 const LOVE = ["💕 {n} loves you SO much!", "🥰 {n} gave you the biggest snuggle!", "💖 {n} thinks you're the best person ever!", "😍 {n} is so happy you're here!", "💗 {n} wants to be with you forever!", "🤗 Hug attack! {n} loves you!", "💞 {n}'s heart is full of love for you!", "😘 {n} gave you a little kiss!"];
 const loveLine = (p) => pick(LOVE).replace("{n}", esc(p.name));
 const rarOf = (p) => RARITIES[SP[p.sp].rar];
@@ -103,13 +103,13 @@ $("nameClose").onclick = () => nameDone && nameDone($("nameInput").value);
 let cur = null, busy = null, strokes = 0, moodT = 0, scrubs = 0, popKind = null;
 const hud = $("hud");
 const yard = createYard($("view"), {
-  onTap(uid) { if (busy) return; if (cur === uid) { const p = byId(uid); speak(SP[p.sp].voice, p.baby); yard.hearts(uid, 4); yard.gesture("hug", 1); p.fun = Math.min(100, p.fun + 1); if (Math.random() < 0.5) toast(loveLine(p), 2000); renderPanel(); return; } select(uid); },
-  onVisit(uid, called) { const p = byId(uid); if (!p) return; p.fun = Math.min(100, p.fun + 2); if (Date.now() - (p.lastVisit || 0) > 20000) { p.lastVisit = Date.now(); if (!called && !busy && !cur && Math.random() < 0.45) toast(loveLine(p), 2200); } if (Math.random() < 0.5) speak(SP[p.sp].voice, p.baby); save(); },
+  onTap(uid) { if (busy) return; if (cur === uid) { const p = byId(uid); speak(SP[p.sp].voice, p.baby); yard.hearts(uid, 4); yard.gesture("hug", 1); p.fun = Math.min(100, p.fun + 1); addXp(p, 1.5); save(); if (Math.random() < 0.5) toast(loveLine(p), 2000); renderPanel(); return; } select(uid); },
+  onVisit(uid, called) { const p = byId(uid); if (!p) return; p.fun = Math.min(100, p.fun + 2); addXp(p, 1); if (Date.now() - (p.lastVisit || 0) > 20000) { p.lastVisit = Date.now(); if (!called && !busy && !cur && Math.random() < 0.45) toast(loveLine(p), 2200); } if (Math.random() < 0.5) speak(SP[p.sp].voice, p.baby); save(); },
   onPet(uid) {
     if (busy) return; const p = byId(uid); if (!p) return; strokes++;
-    p.fun = Math.min(100, p.fun + 3); // cuddles = fun + hearts floating up, but no love-heart levels
+    p.fun = Math.min(100, p.fun + 3); // cuddles fill love hearts too!
     const m = yard.pets.get(uid)?.m; if (m) { m.setMood("joy"); clearTimeout(moodT); moodT = setTimeout(() => m.setMood("happy"), 900); }
-    if (strokes % 2 === 0) { yard.hearts(uid, 1); SFX.heart(); }
+    if (strokes % 2 === 0) { yard.hearts(uid, 1); SFX.heart(); addXp(p, 1); }
     if (strokes % 7 === 0) (Math.random() < 0.5 ? SFX.purr() : speak(SP[p.sp].voice, p.baby));
     renderPanel(); save();
   },
@@ -132,7 +132,7 @@ setTimeout(() => $("loading").remove(), 350);
 function select(uid) {
   const p = byId(uid); if (!p) return; cur = uid; strokes = 0; closePop(); yard.select(uid); hud.classList.add("sel"); renderPanel();
   speak(SP[p.sp].voice, p.baby); yard.hearts(uid, 2);
-  if (!S.tipPet) { S.tipPet = true; setTimeout(() => toast(`💕 Rub ${esc(p.name)} with your finger to pet them!`, 3600), 600); save(); }
+  if (!S.tipPet) { S.tipPet = true; setTimeout(() => toast(`💕 Rub ${esc(p.name)} with your finger — every cuddle fills love hearts!`, 3600), 600); save(); }
 }
 function deselect() { cur = null; closePop(); yard.deselect(); hud.classList.remove("sel"); }
 
@@ -169,6 +169,7 @@ const thoughts = new Map();
 setInterval(() => {
   if (document.hidden) return;
   for (const p of S.pets) for (const n of NEEDS) p[n.k] = Math.max(0, p[n.k] - n.rate);
+  for (const p of outside()) addXp(p, 0.2); // just being together grows love hearts — no chores needed
   for (const p of outside()) {
     const low = NEEDS.map((n) => [n, p[n.k]]).filter(([, v]) => v < 35).sort((a, b) => a[1] - b[1])[0];
     const emo = busy && (p.uid === cur) ? null : low ? low[0].ic : null;

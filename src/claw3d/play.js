@@ -15,16 +15,16 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 //  Studio: a soft backdrop, a velvet pedestal and gallery lighting
 // --------------------------------------------------------------------------
 export function buildStudio(scene, stage, tint = "#5a3a9a") {
-  scene.environment = stage.envTex; scene.environmentIntensity = 0.75;
-  const bgTex = canvasTex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h * 0.42, 20, w / 2, h / 2, w * 0.7); gr.addColorStop(0, "#ffffff"); gr.addColorStop(0.5, "#9a9a9a"); gr.addColorStop(1, "#202020"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  scene.environment = stage.envTex; scene.environmentIntensity = 0.5;
+  const bgTex = canvasTex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h * 0.42, 20, w / 2, h / 2, w * 0.7); gr.addColorStop(0, "#c8c8c8"); gr.addColorStop(0.5, "#707070"); gr.addColorStop(1, "#181818"); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   const bgMat = new THREE.MeshBasicMaterial({ map: bgTex, color: tint, side: THREE.BackSide, fog: false }); const bg = new THREE.Mesh(new THREE.SphereGeometry(12, 32, 16), bgMat); bg.rotation.y = Math.PI; scene.add(bg);
   const ped = new THREE.Group(); scene.add(ped);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.95, 0.12, 64), new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.85, sheen: 1, sheenColor: new THREE.Color("#ffd6f0") })); top.position.y = 0.04; top.receiveShadow = true; ped.add(top);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.95, 0.12, 64), new THREE.MeshPhysicalMaterial({ color: "#d9c8ee", roughness: 0.85, sheen: 1, sheenColor: new THREE.Color("#c99ae0") })); top.position.y = 0.04; top.receiveShadow = true; ped.add(top);
   const rimMat = MAT.glow("#ff9ad5", 1.4); const ring = new THREE.Mesh(new THREE.TorusGeometry(0.93, 0.018, 8, 96), rimMat); ring.rotation.x = Math.PI / 2; ring.position.y = 0.1; ped.add(ring);
   const base = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.05, 0.5, 64), MAT.metal("#c9b07a", 0.3)); base.position.y = -0.28; ped.add(base);
-  const key = new THREE.DirectionalLight("#fff4ea", 2.4); key.position.set(1.5, 3.5, 2.2); key.castShadow = true; Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 1.6, bottom: -0.4, near: 1, far: 8 }); key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.radius = 4; scene.add(key);
-  const fill = new THREE.DirectionalLight("#cfe0ff", 0.8); fill.position.set(-2.5, 1.5, 1.5); scene.add(fill);
-  const back = new THREE.SpotLight("#ffd6f0", 18, 8, 0.6, 0.7); back.position.set(0, 3, -2.5); back.target.position.set(0, 0.5, 0); scene.add(back, back.target);
+  const key = new THREE.DirectionalLight("#fff4ea", 1.8); key.position.set(1.5, 3.5, 2.2); key.castShadow = true; Object.assign(key.shadow.camera, { left: -1.2, right: 1.2, top: 1.6, bottom: -0.4, near: 1, far: 8 }); key.shadow.mapSize.set(1024, 1024); key.shadow.bias = -0.0005; key.shadow.normalBias = 0.02; key.shadow.radius = 4; scene.add(key);
+  const fill = new THREE.DirectionalLight("#cfe0ff", 0.55); fill.position.set(-2.5, 1.5, 1.5); scene.add(fill);
+  const back = new THREE.SpotLight("#ffd6f0", 10, 8, 0.6, 0.7); back.position.set(0, 3, -2.5); back.target.position.set(0, 0.5, 0); scene.add(back, back.target);
   return { bgMat, rimMat, ped };
 }
 

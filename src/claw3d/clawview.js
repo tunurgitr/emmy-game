@@ -15,13 +15,13 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const R = CAP_R, SPEED = 0.3, IDLE_ANG = 0.12;
 
 export function createClawView(stage, ev = {}) {
-  const scene = new THREE.Scene(); scene.background = new THREE.Color("#120a22"); scene.environment = stage.envTex; scene.environmentIntensity = 0.55; scene.fog = new THREE.Fog("#120a22", 7, 16);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color("#120a22"); scene.environment = stage.envTex; scene.environmentIntensity = 0.42; scene.fog = new THREE.Fog("#120a22", 7, 16);
   const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.03, 40);
   buildRoom(scene);
   // a light straight down inside the machine: the claw's shadow shows where it will land (just like real life)
-  const sun = new THREE.DirectionalLight("#fff4e6", 2.3); sun.position.set(0, PF + 2.6, 0); sun.target.position.set(0, PF, 0); scene.add(sun, sun.target);
+  const sun = new THREE.DirectionalLight("#fff4e6", 1.8); sun.position.set(0, PF + 2.6, 0); sun.target.position.set(0, PF, 0); scene.add(sun, sun.target);
   sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -0.56, right: 0.56, top: 0.46, bottom: -0.46, near: 1.2, far: 3.4 }); sun.shadow.mapSize.set(1024, 1024); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.012;
-  const key = new THREE.DirectionalLight("#ffe9f5", 1.1); key.position.set(0.9, 2.9, 2.6); key.target.position.set(0, PF + 0.3, 0); scene.add(key, key.target);
+  const key = new THREE.DirectionalLight("#ffe9f5", 0.75); key.position.set(0.9, 2.9, 2.6); key.target.position.set(0, PF + 0.3, 0); scene.add(key, key.target);
   // neighbours, so it feels like a busy arcade
   [[MACHINES[3], -2.7, -0.9, 0.45], [MACHINES[5], 2.7, -0.9, -0.45]].forEach(([N, x, z, ry]) => { const b = buildMachine(N, { lite: true }); b.group.position.set(x, 0, z); b.group.rotation.y = ry; b.field.add(capsuleInstances(settledPile(N))); b.setClaw(-0.33, 0.24, CLAW_TOP); b.claw.setAngles(); scene.add(b.group); neighbours.push(b); });
 

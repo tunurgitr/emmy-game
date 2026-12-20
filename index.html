@@ -50,6 +50,14 @@
     a.pets .play { color: #e0508f; }
     a.pets::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 80% 15%, rgba(255,240,170,.6), transparent 40%), radial-gradient(circle at 15% 85%, rgba(255,255,255,.35), transparent 45%); }
     a.pets > * { position: relative; }
+    a.ponging { background: linear-gradient(160deg, #2a1a5e 0%, #7a3cff 100%); }
+    a.ponging .play { color: #7a3cff; }
+    a.ponging::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 20% 20%, rgba(255,93,143,.4), transparent 40%), radial-gradient(circle at 80% 80%, rgba(0,229,255,.35), transparent 40%); pointer-events: none; }
+    a.ponging > * { position: relative; }
+    a.cards { background: linear-gradient(160deg, #1f7a5a 0%, #2a1a5e 100%); }
+    a.cards .play { color: #1f7a5a; }
+    a.cards::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 80% 15%, rgba(255,210,63,.45), transparent 40%), radial-gradient(circle at 15% 85%, rgba(255,93,170,.35), transparent 45%); pointer-events: none; }
+    a.cards > * { position: relative; }
     a.claw { background: linear-gradient(160deg, #ff3fa4 0%, #3a1a7a 100%); }
     a.claw .play { color: #d0207f; }
     a.claw::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 80% 15%, rgba(62,240,255,.45), transparent 40%), radial-gradient(circle at 15% 85%, rgba(255,210,63,.4), transparent 45%); pointer-events: none; }
@@ -82,7 +90,7 @@
     <a class="card arcade" href="arcade.html" id="playArcade">
       <div class="icon">🕹️</div>
       <div class="title">Emmy's Arcade</div>
-      <div class="desc">Load up your arcade card, win tickets in 10 games, and trade them for prizes you can actually play with!</div>
+      <div class="desc">Load up your arcade card, win tickets in 26 games (NEW: Stacker Tower, Peg Drop, Mini Golf, Star Catcher, Rocket Pump and Chicken Feed Frenzy 🐔), and trade them for prizes you can actually play with!</div>
       <div class="play">▶ Play</div>
     </a>
     <a class="card dumpling" href="dumplings.html" id="playDumplings">
@@ -115,6 +123,20 @@
       <div class="icon">🕹️</div>
       <div class="title">Clawmania</div>
       <div class="desc">A neon arcade packed with 8 super-realistic 3D claw machines! Line up the claw, hit DROP and twist open mystery capsules — 7 rarities, a Lucky Meter that gives you a SUPER GRIP, 25 Prize Counter prizes, a NEW Christmas machine, and chickens that lay coin eggs! 🐔</div>
+      <div class="play">▶ Play</div>
+    </a>
+    <a class="card cards" href="cards.html" id="playCards">
+      <div class="new">NEW!</div>
+      <div class="icon">🃏</div>
+      <div class="title">Card Catastrophe</div>
+      <div class="desc">Walk around a cozy 3D card shop run by Penny Pecks the chicken, rip open shiny foil packs and flip your cards one by one — 144 original cards in 6 sets (including THE ISLEE!) across 8 rarities, with holo cards that really shimmer. ✨</div>
+      <div class="play">▶ Play</div>
+    </a>
+    <a class="card ponging" href="ponging.html" id="playPonging">
+      <div class="new">NEW!</div>
+      <div class="icon">🏓</div>
+      <div class="title">Ponging 'Round</div>
+      <div class="desc">Classic pong with a friendly bot — 8 challenge levels from Sunny Start to Mega Champion! Customize your paddle, the rim, the puck and the whole background: galaxy, periwinkle, candy pop and more. 🌌</div>
       <div class="play">▶ Play</div>
     </a>
   </div>

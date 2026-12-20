@@ -67,7 +67,7 @@ export function createReveal(stage, ev = {}) {
     if (phase === "split" || phase === "open") {
       // the prize pops up with a bouncy overshoot, then turns slowly in its beam of light
       const k = clamp(t / 0.9, 0, 1), el = k === 1 ? 1 : 1 - Math.pow(2, -9 * k) * Math.cos(k * 10.5); model.scale.setScalar(Math.max(0.001, el)); model.position.y = TOPY + Math.sin(Math.min(1, t) * Math.PI) * 0.25; model.rotation.y += dt * (0.6 + (1 - k) * 8);
-      beamMat.opacity = damp(beamMat.opacity, 0.16 + R.rank * 0.035 + Math.sin(time * 3) * 0.03, 3, dt); light.intensity = damp(light.intensity, 2 + R.rank, 3, dt);
+      beamMat.opacity = damp(beamMat.opacity, 0.08 + R.rank * 0.022 + Math.sin(time * 3) * 0.02, 3, dt); light.intensity = damp(light.intensity, 1 + R.rank * 0.6, 3, dt);
       if (R.cls === "rainbow") { beamMat.color.setHSL((time * 0.3) % 1, 1, 0.6); light.color.copy(beamMat.color); }
       if (ring.visible) { ring.scale.multiplyScalar(1 + dt * 3); ringMat.opacity = Math.max(0, ringMat.opacity - dt * 0.8); if (ringMat.opacity <= 0) ring.visible = false; }
       if (conf.visible) { cp.forEach((c, i) => { c.v.y -= 4 * dt; c.v.multiplyScalar(1 - dt * 1.6); c.p.addScaledVector(c.v, dt); if (c.p.y < TOPY + 0.03) { c.p.y = TOPY + 0.03; c.v.set(0, 0, 0); c.w.multiplyScalar(0.8); } c.r.addScaledVector(c.w, dt); q.setFromEuler(e.set(c.r.x, c.r.y, 0)); m4.compose(c.p, q, V(1, 1, 1)); conf.setMatrixAt(i, m4); }); conf.instanceMatrix.needsUpdate = true; }

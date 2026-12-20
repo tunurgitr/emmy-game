@@ -9,7 +9,7 @@
 //    world.exitGame() → camera returns to third-person
 //    world.keys — Set of held keys (shared with games)
 // ==========================================================================
-import { THREE, rnd, ri, clamp, pick, lerp, mat, box, cyl, sphere, torus, emojiSprite, emojiPlane, textPlane, textTexture, carpetTexture, woodTexture, blobShadow, makeKid, approach, makePlush, PLUSH_KINDS, LOW_TIER, mergeStatic } from "./lib.js";
+import { THREE, rnd, ri, clamp, pick, lerp, mat, box, cyl, sphere, torus, emojiSprite, emojiPlane, textPlane, textTexture, carpetTexture, woodTexture, blobShadow, makeKid, approach, makePlush, PLUSH_KINDS, LOW_TIER, mergeStatic, makeHen } from "./lib.js";
 
 const ROOM_W = 46, ROOM_D = 36; // x, z extents
 const EYE = 1.55;
@@ -381,7 +381,9 @@ const SPOTS = [ // x, z, facing (radians; 0 = faces +z i.e. toward entrance)
   { x: -5, z: -9, ry: 0 }, { x: 5, z: -9, ry: 0 },
   { x: -5, z: 3, ry: Math.PI }, { x: 5, z: 3, ry: Math.PI },
   { x: -18, z: 8, ry: Math.PI / 2 }, { x: 18, z: 8, ry: -Math.PI / 2 }, { x: -9, z: -13, ry: 0 }, { x: 9, z: -13, ry: 0 },
-  { x: -18, z: -2, ry: Math.PI / 2 }, { x: 18, z: -2, ry: -Math.PI / 2 }, { x: -9, z: 8, ry: Math.PI }, { x: 9, z: 8, ry: Math.PI }, { x: 0, z: -3, ry: Math.PI }, { x: 0, z: 8, ry: 0 },
+  { x: -18, z: -2, ry: Math.PI / 2 }, { x: 18, z: -2, ry: -Math.PI / 2 }, { x: -9, z: 8, ry: Math.PI }, { x: 9, z: 8, ry: Math.PI }, { x: 0, z: -3, ry: Math.PI },
+  // the NEW row: along the entrance wall either side of the door, facing into the hall (right where you start)
+  { x: -10, z: 14.6, ry: Math.PI }, { x: 10, z: 14.6, ry: Math.PI }, { x: -14.5, z: 14.6, ry: Math.PI }, { x: 14.5, z: 14.6, ry: Math.PI }, { x: -19.2, z: 14.6, ry: Math.PI }, { x: 19.2, z: 14.6, ry: Math.PI },
 ];
 function layoutCabinets(scene, games, obstacles, interactables, animated) {
   let si = 0;
@@ -389,8 +391,10 @@ function layoutCabinets(scene, games, obstacles, interactables, animated) {
     if (def.cabinet === "none") return; // jobs are started from the shack / counter
     if (def.cabinet === "wall") { const w = scene.userData.climbWall; const sp = w.userData.wallSpot; const it = { id: def.id, kind: "game", def, label: `${def.emoji} Climb the Rock Wall (FREE!)`, front: new THREE.Vector3(sp.x, 0, sp.z + 1.4), eye: new THREE.Vector3(sp.x, 1.6, sp.z + 1.6), look: new THREE.Vector3(sp.x, 4, sp.z - 1), group: w, hit: [w] }; w.userData.interactable = it; interactables.push(it); return; }
     const spot = SPOTS[si++ % SPOTS.length];
-    const { group, w, d, screen, neon, viewDist = 0.9, lookY } = buildCabinet(def);
+    const { group, w, d, screen, neon, viewDist = 0.9, lookY, tick } = buildCabinet(def);
+    let badge = null; if (def.fresh) { const top = new THREE.Box3().setFromObject(group).max.y; badge = textPlane(["✨ NEW! ✨"], 1.3, 0.36, { bg: "#ffd54a", color: "#4a2b00", size: 80 }); badge.position.set(0, top + 0.35, 0.1); badge.userData.dyn = true; group.add(badge); }
     group.position.set(spot.x, 0, spot.z); group.rotation.y = spot.ry; scene.add(group);
+    if (tick) animated.push(tick); if (badge) { const by = badge.position.y, bp = rnd(0, 6); animated.push((dt, t) => { badge.position.y = by + Math.sin(t * 2 + bp) * 0.06; }); }
     // footprint (axis-aligned; swap w/d when rotated 90°)
     const rot90 = Math.abs(Math.sin(spot.ry)) > 0.5; obstacles.push({ x: spot.x, z: spot.z, w: rot90 ? d : w, d: rot90 ? w : d });
     const fwd = new THREE.Vector3(Math.sin(spot.ry), 0, Math.cos(spot.ry));
@@ -406,7 +410,7 @@ function layoutCabinets(scene, games, obstacles, interactables, animated) {
 function buildCabinet(def) {
   const g = new THREE.Group(); const c = new THREE.Color(def.color || 0xff3dd6);
   const dark = mat.gloss(0x14102a), body = mat.gloss(c.clone().multiplyScalar(0.55)); const neonShared = mat.neon(c.getHex(), 1.4); const neonM = () => neonShared; g.userData.noMerge = false;
-  const neon = []; let screen = null, w = 1.6, d = 1.2, viewDist = 0.9, lookY = null;
+  const neon = []; let screen = null, w = 1.6, d = 1.2, viewDist = 0.9, lookY = null, tick = null;
   const attract = (lines, sw, sh) => { const s = textPlane(lines, sw, sh, { bg: "#0b0620", color: "#fff", size: 110, glow: `#${c.getHexString()}` }); s.material.toneMapped = false; return s; };
   const marquee = (y, sw = 1.6) => { const m = textPlane([def.name.toUpperCase()], sw, 0.42, { bg: `#${c.getHexString()}`, color: "#fff", size: 78 }); m.position.set(0, y, d / 2 - 0.02); g.add(m); };
   const strip = (x, y, z, h, horizontal = false) => { const s = horizontal ? box(h, 0.06, 0.06, neonM(), x, y, z) : box(0.06, h, 0.06, neonM(), x, y, z); neon.push(s); g.add(s); return s; };
@@ -545,6 +549,58 @@ function buildCabinet(def) {
       wheel.add(torus(1.1, 0.06, mat.neon(0xffd54a, 1), 0, 0, 0)); g.add(wheel); g.userData.wheel = wheel;
       g.add(cyl(0.08, 0.08, 1.5, mat.metal(), 10, 0, 1.2, -0.2)); const ptr = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.35, 8), mat.gloss(0xf4433f)); ptr.position.set(0, 3.35, 0.2); ptr.rotation.x = Math.PI; g.add(ptr);
       marquee(3.7, 2.0); g.add(box(2.0, 0.5, 0.2, dark, 0, 3.7, -0.1)); strip(-1.0, 0.4, 0.51, 0.7); strip(1.0, 0.4, 0.51, 0.7); viewDist = 3.2; lookY = 2.1; break; }
+    case "stacker": { // tall tower cabinet: a grid of lit blocks with MINOR / MAJOR prize lines
+      w = 1.5; d = 1.2;
+      g.add(box(1.4, 3.0, 1.0, body, 0, 1.5, 0)); g.add(box(1.4, 0.5, 1.0, dark, 0, 3.25, 0)); marquee(3.25, 1.4);
+      g.add(box(1.04, 2.24, 0.04, mat.std(0x0b0820), 0, 1.84, 0.5)); const dim = mat.std(0x1d2a44), lit = neonM();
+      for (let r = 0; r < 11; r++) for (let k = 0; k < 5; k++) { const on = (r < 3) || (r < 6 && k >= 1 && k <= 3) || (r < 8 && k === 2); g.add(box(0.17, 0.17, 0.03, on ? lit : dim, -0.38 + k * 0.19, 0.84 + r * 0.2, 0.53)); }
+      for (const [r, txt, col] of [[7, "⭐ MINOR", "#ffd54a"], [10, "🏆 MAJOR", "#ff3dd6"]]) { const t = textPlane([txt], 0.5, 0.14, { bg: "#0b0820", color: col, size: 70 }); t.position.set(0, 0.84 + r * 0.2 + 0.1, 0.555); g.add(t); }
+      g.add(box(1.4, 0.3, 0.5, dark, 0, 0.75, 0.72)); g.add(cyl(0.12, 0.12, 0.06, mat.neon(0xf4433f, 1.0), 16, 0, 0.93, 0.75));
+      strip(-0.71, 1.5, 0.5, 3.0); strip(0.71, 1.5, 0.5, 3.0); lookY = 1.9; viewDist = 1.2; break; }
+    case "plinko": { // peg board on a stand, a chip waiting at the top, scoring slots below
+      w = 1.9; d = 1.1;
+      g.add(box(1.8, 0.8, 0.9, body, 0, 0.4, 0)); g.add(box(1.8, 2.8, 0.2, dark, 0, 2.2, -0.3)); const pegM = mat.metal(0xdfe6ee);
+      for (let r = 0; r < 8; r++) for (let k = 0; k < (r % 2 ? 6 : 7); k++) g.add(sphere(0.03, pegM, -0.6 + k * 0.2 + (r % 2) * 0.1, 3.15 - r * 0.24, -0.17, 6));
+      [0xffd54a, 0x00c853, 0x00e5ff, 0xff3dd6, 0x00e5ff, 0x00c853, 0xffd54a].forEach((col, i) => g.add(box(0.2, 0.32, 0.04, mat.neon(col, 0.5), -0.6 + i * 0.2, 1.05, -0.18)));
+      const chip = cyl(0.08, 0.08, 0.04, mat.gloss(0xef5350), 16, 0.2, 3.42, -0.15); chip.rotation.x = Math.PI / 2; g.add(chip);
+      const sg = textPlane([def.name.toUpperCase()], 1.8, 0.42, { bg: `#${c.getHexString()}`, color: "#fff", size: 78 }); sg.position.set(0, 3.82, -0.19); g.add(sg);
+      strip(-0.92, 2.2, -0.18, 2.8); strip(0.92, 2.2, -0.18, 2.8); strip(0, 0.5, 0.46, 1.7, true); lookY = 2.1; viewDist = 1.5; break; }
+    case "golf": { // a mini putting green on a table, with a flag, a bumper and a ball
+      w = 1.8; d = 3.0;
+      g.add(box(1.6, 0.7, 2.8, mat.wood(0x8d5a2b), 0, 0.35, 0)); g.add(box(1.4, 0.04, 2.6, mat.std(0x2e7d32, { roughness: 1 }), 0, 0.72, 0)); const rail = mat.wood(0xa0703c);
+      for (const s of [-1, 1]) { g.add(box(0.1, 0.12, 2.7, rail, s * 0.75, 0.78, 0)); g.add(box(1.6, 0.12, 0.1, rail, 0, 0.78, s * 1.35)); }
+      g.add(box(0.5, 0.14, 0.18, mat.gloss(0x3d8bfd), 0.15, 0.8, -0.1)); const cup = new THREE.Mesh(new THREE.CircleGeometry(0.08, 16), mat.std(0x070707)); cup.rotation.x = -Math.PI / 2; cup.position.set(-0.2, 0.745, -0.9); g.add(cup);
+      g.add(cyl(0.012, 0.012, 0.8, mat.gloss(0xffffff), 6, -0.2, 1.14, -0.9)); g.add(box(0.26, 0.16, 0.01, mat.std(0xf4433f), -0.07, 1.46, -0.9)); g.add(sphere(0.05, mat.gloss(0xffffff), 0.1, 0.79, 0.9, 12));
+      g.add(cyl(0.04, 0.04, 1.6, mat.metal(), 8, 0, 1.5, -1.45)); const sg = textPlane([`⛳ ${def.name.toUpperCase()}`], 1.6, 0.42, { bg: `#${c.getHexString()}`, color: "#fff", size: 78 }); sg.position.set(0, 2.35, -1.42); g.add(sg);
+      strip(0, 0.4, 1.41, 1.5, true); strip(-0.81, 0.4, 0, 2.7).rotation.x = Math.PI / 2; lookY = 0.75; viewDist = 1.6; break; }
+    case "stars": { // upright night-sky cabinet with a basket at the controls and stars on top
+      const sky = textPlane(["⭐  ✨  🌟", "STAR CATCHER", "✨  ⭐  ✨"], 1.1, 0.8, { bg: "#0a0e2a", color: "#ffe680", size: 70, glow: "#ffd54a" }); sky.material.toneMapped = false; sky.position.set(0, 1.5, 0.565); sky.rotation.x = -0.15; g.add(sky);
+      const sm = mat.gloss(0xffd54a, { emissive: 0xffb300, emissiveIntensity: 0.5 }); for (const [x, y, s] of [[-0.45, 2.95, 0.16], [0.1, 3.05, 0.22], [0.5, 2.9, 0.14]]) { const st = new THREE.Mesh(new THREE.OctahedronGeometry(s, 0), sm); st.position.set(x, y, 0.1); g.add(st); }
+      const bk = cyl(0.16, 0.12, 0.14, mat.std(0xb07a3a, { roughness: 1 }), 14, 0.35, 1.18, 0.72); g.add(bk);
+      w = 1.4; d = 1.2;
+      g.add(box(1.3, 2.2, 1.1, body, 0, 1.1, 0)); g.add(box(1.3, 0.5, 1.1, dark, 0, 2.45, 0)); marquee(2.45, 1.3);
+      g.add(box(1.3, 0.3, 0.5, dark, 0, 0.95, 0.7)); g.add(cyl(0.05, 0.05, 0.25, mat.metal(), 8, -0.3, 1.2, 0.75)); g.add(sphere(0.08, mat.gloss(0xffd54a), -0.3, 1.33, 0.75));
+      strip(-0.68, 1.1, 0.56, 2.2); strip(0.68, 1.1, 0.56, 2.2); screen = sky; break; }
+    case "rocket": { // a launch pad with a bottle rocket, a foot pump and a height pole
+      w = 1.9; d = 1.9;
+      g.add(cyl(0.85, 0.95, 0.2, mat.metal(0x8a9099), 24, 0, 0.1, 0)); const rk = new THREE.Group(); rk.position.set(0, 0.2, -0.1);
+      rk.add(cyl(0.2, 0.2, 1.1, mat.gloss(0xf2f2f2), 18, 0, 0.65, 0)); const nose = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.45, 18), mat.gloss(0xef5350)); nose.position.y = 1.42; rk.add(nose);
+      for (let i = 0; i < 3; i++) { const a = (i / 3) * Math.PI * 2; const fin = box(0.03, 0.34, 0.26, mat.gloss(0xef5350), Math.sin(a) * 0.24, 0.24, Math.cos(a) * 0.24); fin.rotation.y = a; rk.add(fin); }
+      const port = cyl(0.08, 0.08, 0.02, mat.gloss(0x4fc3f7), 14, 0, 0.95, 0.2); port.rotation.x = Math.PI / 2; rk.add(port); g.add(rk);
+      g.add(box(0.5, 0.06, 0.26, mat.std(0x333344), -0.7, 0.23, 0.6)); g.add(cyl(0.08, 0.08, 0.8, mat.gloss(0x42a5f5), 12, -0.7, 0.66, 0.6)); const tb = cyl(0.03, 0.03, 0.5, mat.gloss(0x222222), 8, -0.7, 1.1, 0.6); tb.rotation.z = Math.PI / 2; g.add(tb);
+      g.add(cyl(0.04, 0.04, 3.0, mat.metal(), 8, 0.75, 1.5, -0.7)); for (let i = 0; i < 6; i++) g.add(box(0.2, 0.03, 0.03, mat.neon(i >= 4 ? 0xffd54a : 0x9fdfff, 0.8), 0.86, 0.7 + i * 0.42, -0.7));
+      const sg = textPlane([`🚀 ${def.name.toUpperCase()}`], 1.7, 0.42, { bg: `#${c.getHexString()}`, color: "#fff", size: 78 }); sg.position.set(0, 3.2, -0.7); g.add(sg); g.add(box(1.8, 0.5, 0.1, dark, 0, 3.2, -0.77));
+      const ring = torus(0.9, 0.035, neonM(), 0, 0.21, 0); ring.rotation.x = Math.PI / 2; neon.push(ring); g.add(ring); lookY = 1.2; viewDist = 1.6; break; }
+    case "coop": { // a little red hen house with a fence, a corn sack — and real hens!
+      w = 2.6; d = 2.2;
+      g.add(box(2.5, 0.06, 2.1, mat.std(0x8a6a44, { roughness: 1 }), 0, 0.03, 0)); g.add(box(1.6, 1.1, 0.9, mat.wood(0xb5452f), 0, 0.61, -0.6)); const roof = new THREE.Mesh(new THREE.ConeGeometry(1.25, 0.6, 4), mat.std(0x5a3a22)); roof.rotation.y = Math.PI / 4; roof.scale.set(1, 1, 0.62); roof.position.set(0, 1.46, -0.6); g.add(roof);
+      g.add(box(0.4, 0.5, 0.03, mat.std(0x2a1a12), 0, 0.31, -0.14)); const post = mat.wood(0xc8a165);
+      for (let i = 0; i < 6; i++) g.add(box(0.06, 0.45, 0.06, post, -1.2 + i * 0.48, 0.23, 1.0)); for (const y of [0.17, 0.36]) g.add(box(2.45, 0.04, 0.03, post, 0, y, 1.0));
+      g.add(cyl(0.2, 0.24, 0.45, mat.std(0xd7c49e, { roughness: 1 }), 12, 0.95, 0.28, -0.3)); for (let i = 0; i < 8; i++) g.add(sphere(0.03, mat.gloss(0xffd23f), 0.95 + rnd(-0.12, 0.12), 0.52, -0.3 + rnd(-0.12, 0.12), 6));
+      const hens = [[-0.6, 0.35, 0.4, 0xfaf3e6], [0.3, 0.5, -0.5, 0xc98a4b]].map(([x, z, ry, col]) => { const h = makeHen({ color: col, s: 0.8 }); h.group.position.set(x, 0.06, z); h.group.rotation.y = ry; g.add(h.group); return h; });
+      const sg = textPlane(["🐔 CHICKEN", "FEED FRENZY"], 1.7, 0.66, { bg: `#${c.getHexString()}`, color: "#4a2b00", size: 66 }); sg.position.set(0, 2.15, -0.55); g.add(sg); g.add(cyl(0.03, 0.03, 0.5, post, 6, 0, 1.6, -0.6));
+      strip(-1.26, 0.25, 1.0, 0.5); strip(1.26, 0.25, 1.0, 0.5); lookY = 0.7; viewDist = 1.5;
+      const ph = rnd(0, 6); tick = (dt, t) => hens.forEach((h, i) => { h.group.position.y = 0.06 + Math.abs(Math.sin(t * 3 + i * 2 + ph)) * 0.02; h.group.rotation.y += Math.sin(t * 0.7 + i * 3) * dt * 0.6; }); break; }
     default: { // upright cabinet
       w = 1.4; d = 1.2;
       g.add(box(1.3, 2.2, 1.1, body, 0, 1.1, 0)); g.add(box(1.3, 0.5, 1.1, dark, 0, 2.45, 0)); marquee(2.45, 1.3);
@@ -553,5 +609,5 @@ function buildCabinet(def) {
       strip(-0.68, 1.1, 0.56, 2.2); strip(0.68, 1.1, 0.56, 2.2); }
   }
   g.add(blobShadow(Math.max(w, d) * 0.7, 0.35));
-  return { group: g, w, d, screen, neon, viewDist, lookY };
+  return { group: g, w, d, screen, neon, viewDist, lookY, tick };
 }

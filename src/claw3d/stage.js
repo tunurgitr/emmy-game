@@ -20,7 +20,7 @@ export function createStage(canvas) {
   let quality = /swiftshader|llvmpipe|software/i.test(gpu) ? 0 : 2;
   const dpr = () => Math.min(window.devicePixelRatio || 1, [0.6, 1, 1.75][quality]);
   renderer.setPixelRatio(dpr());
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.8;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.035).texture;
@@ -32,7 +32,7 @@ export function createStage(canvas) {
   let view = null, last = performance.now(), paused = false;
   const st = {
     renderer, envTex, bloom, get view() { return view; }, get quality() { return quality; }, setQuality(q) { quality = q; resize(); },
-    show(v) { if (view && view !== v) view.leave && view.leave(); view = v; renderPass.scene = v.scene; renderPass.camera = v.camera; bloom.strength = v.bloom ?? 0.4; bloom.threshold = v.bloomThreshold ?? 1.0; resize(); v.enter && v.enter(); },
+    show(v) { if (view && view !== v) view.leave && view.leave(); view = v; renderPass.scene = v.scene; renderPass.camera = v.camera; bloom.strength = (v.bloom ?? 0.4) * 0.7; bloom.threshold = Math.max(1.0, v.bloomThreshold ?? 1.0); resize(); v.enter && v.enter(); },
     pause(p) { paused = p; },
     // pointer → normalized device coords for raycasting
     ndc(e) { const b = canvas.getBoundingClientRect(); return new THREE.Vector2(((e.clientX - b.left) / b.width) * 2 - 1, -((e.clientY - b.top) / b.height) * 2 + 1); },
@@ -71,13 +71,13 @@ export const MAT = {
   matte: (c) => cached("matte" + c, () => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 })),
   metal: (c, rough = 0.22) => cached("metal" + c + rough, () => new THREE.MeshPhysicalMaterial({ color: c, metalness: 1, roughness: rough, clearcoat: 0.3 })),
   chrome: () => cached("chrome", () => new THREE.MeshStandardMaterial({ color: "#f2f4f8", metalness: 1, roughness: 0.08 })),
-  glass: (c = "#ffffff", op = 0.22) => cached("glass" + c + op, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.03, metalness: 0, transparent: true, opacity: op, clearcoat: 0.6, specularIntensity: 0.7, envMapIntensity: 0.7, depthWrite: false, side: THREE.DoubleSide })),
+  glass: (c = "#ffffff", op = 0.22) => cached("glass" + c + op, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.03, metalness: 0, transparent: true, opacity: op, clearcoat: 0.6, specularIntensity: 0.7, envMapIntensity: 0.5, depthWrite: false, side: THREE.DoubleSide })),
   jelly: (c) => cached("jelly" + c, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.1, transparent: true, opacity: 0.78, clearcoat: 1, clearcoatRoughness: 0.05, emissive: col(c).multiplyScalar(0.18), attenuationColor: c })),
   pearl: (c) => cached("pearl" + c, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.18, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.35, iridescenceThicknessRange: [200, 900], sheen: 0.4, sheenColor: col("#ffd6f0") })),
   holo: (c) => cached("holo" + c, () => new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.3, metalness: 0.4, iridescence: 1, iridescenceIOR: 1.6, iridescenceThicknessRange: [100, 1000], sheen: 1, sheenColor: col("#b18cff") })),
   glow: (c, i = 1.6) => new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: i, roughness: 0.4 }), // never cached: glow toys animate it
   ink: () => cached("ink", () => new THREE.MeshPhysicalMaterial({ color: "#151018", roughness: 0.15, clearcoat: 1 })),
-  white: () => cached("white", () => new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 0.6 })),
+  white: () => cached("white", () => new THREE.MeshStandardMaterial({ color: "#ffffff", emissive: "#ffffff", emissiveIntensity: 0.35 })),
 };
 
 // --------------------------------------------------------------------------

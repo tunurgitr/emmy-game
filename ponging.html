@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Emmy's Ponging 'Round</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink: #2a1a4e; --muted: #6b5a86; --violet: #7a3cff; --pink: #ff5d8f; --sky: #6ec6ff; --mint: #7cffb0; --gold: #ffd23f; --cream: #fff7ea; }
+    html, body { height: 100%; overflow: hidden; background: #1a0f3c; font-family: "Fredoka", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    button { font-family: inherit; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+
+    /* ---------- menu ---------- */
+    #menu { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; overflow: auto; background: radial-gradient(circle at 20% 15%, rgba(255,93,143,.28), transparent 45%), radial-gradient(circle at 85% 80%, rgba(110,198,255,.28), transparent 45%); }
+    #menu .logo { font-size: clamp(60px, 12vw, 96px); line-height: 1; filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); animation: bob 2.4s ease-in-out infinite; }
+    @keyframes bob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
+    #menu h1 { font-size: clamp(30px, 7vw, 52px); color: #fff; text-shadow: 0 3px 0 var(--ink), 0 6px 18px rgba(0,0,0,.4); }
+    #menu .sub { color: #e8ddff; font-weight: 600; font-size: 17px; max-width: 460px; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+    .mrow { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; align-items: center; }
+    button.act { font-weight: 700; font-size: 18px; cursor: pointer; border: 3px solid var(--ink); border-radius: 18px; padding: 10px 20px; color: #fff; box-shadow: 0 5px 0 var(--ink); transition: transform .08s, filter .1s; background: var(--violet); }
+    button.act:hover { filter: brightness(1.08); } button.act:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
+    button.act.big { font-size: 24px; padding: 14px 34px; border-radius: 22px; }
+    .b-pink { background: var(--pink); } .b-blue { background: #3d8bfd; } .b-mint { background: #2fbf71; } .b-gold { background: #ffb000; color: var(--ink); } .b-white { background: var(--cream); color: var(--ink); }
+    .lvlrow { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 560px; }
+    .lvlbtn { width: 92px; border: 3px solid var(--ink); border-radius: 16px; background: #fff; box-shadow: 0 4px 0 var(--ink); cursor: pointer; padding: 7px 4px 8px; display: flex; flex-direction: column; gap: 2px; align-items: center; color: var(--ink); }
+    .lvlbtn b { font-size: 15px; } .lvlbtn small { font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.15; }
+    .lvlbtn .stars { font-size: 12px; letter-spacing: -1px; }
+    .lvlbtn.sel { background: var(--gold); outline: 3px solid #fff; }
+    .lvlbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+    #menuStats { color: #cfc2f0; font-size: 14px; font-weight: 600; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
+
+    /* ---------- in-game HUD ---------- */
+    #hud { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
+    #hud.show { display: block; }
+    #hud > * { pointer-events: auto; }
+    .topbar { position: absolute; top: max(10px, env(safe-area-inset-top)); left: 12px; right: 12px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+    .topbar > div { display: flex; gap: 7px; align-items: center; pointer-events: auto; }
+    .ghost { text-decoration: none; color: var(--ink); font-weight: 700; font-size: 14px; background: var(--cream); border: 3px solid var(--ink); cursor: pointer; padding: 5px 12px; border-radius: 999px; box-shadow: 0 3px 0 var(--ink); }
+    .ghost:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+    #scorePill { font-weight: 700; padding: 5px 16px; border-radius: 999px; font-size: 20px; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); background: #fff; white-space: nowrap; }
+    #hint { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 2px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); white-space: nowrap; pointer-events: none; }
+    #vsNames { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 46px); transform: translateX(-50%); display: none; gap: min(30vw, 320px); font-weight: 700; font-size: 15px; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); pointer-events: none; }
+    #vsNames.show { display: flex; }
+
+    /* ---------- modals ---------- */
+    .modal { position: fixed; inset: 0; background: rgba(30,15,70,.55); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; z-index: 20; padding: 12px; }
+    .modal.show { display: flex; }
+    .mbox { position: relative; background: var(--cream); border-radius: 28px; padding: 22px 18px; width: 100%; max-width: 720px; max-height: 92vh; overflow: auto; text-align: center; border: 4px solid var(--ink); box-shadow: 0 8px 0 var(--ink); animation: mpop .3s cubic-bezier(.2,1.5,.4,1); }
+    @keyframes mpop { from { transform: scale(.85); opacity: .4; } }
+    .mclose { position: absolute; top: 12px; right: 12px; border: 3px solid var(--ink); background: #fff; color: var(--ink); font-weight: 700; font-size: 17px; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; z-index: 3; box-shadow: 0 3px 0 var(--ink); }
+    .mbox h2 { font-size: 26px; margin-bottom: 4px; }
+    .mbox p.sub { color: var(--muted); font-size: 15px; margin-bottom: 12px; line-height: 1.35; font-weight: 500; }
+    .tabs { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab { border: 3px solid var(--ink); background: #fff; border-radius: 999px; padding: 6px 16px; font-weight: 700; font-size: 15px; cursor: pointer; box-shadow: 0 3px 0 var(--ink); color: var(--ink); }
+    .tab.on { background: var(--gold); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; text-align: center; }
+    .card2 { background: #fff; border: 3px solid var(--ink); border-radius: 20px; padding: 10px 8px; box-shadow: 0 4px 0 var(--ink); display: flex; flex-direction: column; gap: 6px; align-items: center; cursor: pointer; }
+    .card2:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+    .card2.on { background: #eafbea; outline: 3px solid #2fbf71; }
+    .card2 canvas { border-radius: 14px; border: 2px solid rgba(42,26,78,.25); background: #101; max-width: 100%; }
+    .card2 b { font-size: 15px; line-height: 1.1; }
+    .card2 small { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.2; }
+    .swatch { width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--ink); box-shadow: inset -4px -6px 0 rgba(0,0,0,.18); }
+    #nameInput { width: 100%; font-family: inherit; font-size: 26px; font-weight: 700; text-align: center; padding: 10px; border-radius: 18px; border: 4px solid var(--ink); outline: none; color: var(--ink); margin: 6px 0 12px; -webkit-user-select: text; user-select: text; }
+    #nameInput:focus { border-color: var(--violet); }
+    .big { font-size: 64px; line-height: 1; }
+    #toast { position: fixed; left: 50%; top: max(12px, env(safe-area-inset-top)); transform: translate(-50%, -180%); background: #fff; border: 3px solid var(--ink); border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: 16px; box-shadow: 0 4px 0 var(--ink); z-index: 30; transition: transform .3s cubic-bezier(.2,1.5,.4,1); pointer-events: none; }
+    #toast.show { transform: translate(-50%, 0); }
+    #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; background: linear-gradient(160deg, #2a1a5e, #7a3cff); z-index: 50; font-weight: 700; font-size: 22px; color: #fff; }
+    #loading .d { font-size: 76px; animation: spin 1.6s ease-in-out infinite; } @keyframes spin { 50% { transform: rotate(180deg) scale(1.2); } 100% { transform: rotate(360deg) scale(1); } }
+    @media (max-width: 560px) { .lvlbtn { width: 78px; } button.act.big { font-size: 20px; padding: 12px 24px; } }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <!-- main menu -->
+  <div id="menu">
+    <div class="logo">🏓</div>
+    <h1>Ponging 'Round</h1>
+    <p class="sub">Bounce the puck past a friendly bot! Pick a challenge level, then deck out your paddle, the rim and the puck — galaxy, periwinkle, candy… it's all yours!</p>
+    <div class="lvlrow" id="lvlRow"></div>
+    <div class="mrow">
+      <button class="act b-mint big" id="playBtn">▶ Pong!</button>
+      <button class="act b-gold big" id="vsBtn">👥 Two Players</button>
+    </div>
+    <div class="mrow">
+      <button class="act b-pink" id="styleBtn">🎨 Style It</button>
+      <button class="act b-blue" id="nameBtn">✏️ My name</button>
+    </div>
+    <div id="menuStats"></div>
+  </div>
+
+  <!-- in-game HUD -->
+  <div id="hud">
+    <div class="topbar">
+      <div><button class="ghost" id="pauseBtn">⏸ Pause</button></div>
+      <div><span id="scorePill">0 — 0</span></div>
+      <div><button class="ghost" id="quitBtn">🏠 Menu</button></div>
+    </div>
+    <div id="vsNames"><span id="vsName1"></span><span id="vsName2"></span></div>
+    <div id="hint">Move your mouse, finger or ← → keys!</div>
+  </div>
+
+  <!-- style shop -->
+  <div class="modal" id="styleModal"><div class="mbox">
+    <button class="mclose" data-close>✕</button>
+    <h2>🎨 Style It</h2>
+    <p class="sub">Make every bounce yours! Everything here is free — just tap what you like.</p>
+    <div class="tabs" id="styleTabs"></div>
+    <div class="grid" id="styleGrid"></div>
+  </div></div>
+
+  <!-- pause -->
+  <div class="modal" id="pauseModal"><div class="mbox" style="max-width:460px">
+    <button class="mclose" data-close>✕</button>
+    <h2>⏸ Taking a breather</h2>
+    <p class="sub">The puck will wait for you as long as you like!</p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="act b-mint" id="resumeBtn">▶ Keep ponging</button>
+      <button class="act b-blue" id="pauseStyleBtn">🎨 Style It</button>
+      <button class="act b-white" id="restartBtn">↻ Restart match</button>
+      <button class="act b-pink" id="pauseQuitBtn">🏠 Back to menu</button>
+    </div>
+  </div></div>
+
+  <!-- match over -->
+  <div class="modal" id="overModal"><div class="mbox" style="max-width:480px">
+    <div class="big" id="overEmoji">🏆</div>
+    <h2 id="overTitle">You win!</h2>
+    <p class="sub" id="overSub"></p>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <button class="act b-mint" id="againBtn">▶ Play again</button>
+      <button class="act b-blue" id="overStyleBtn">🎨 Style It</button>
+      <button class="act b-white" id="overMenuBtn">🏠 Back to menu</button>
+    </div>
+  </div></div>
+
+  <!-- name -->
+  <div class="modal" id="nameModal"><div class="mbox" style="max-width:460px">
+    <button class="mclose" data-close id="nameClose" style="display:none">✕</button>
+    <div class="big">👋</div>
+    <h2 id="nameTitle">What's your name?</h2>
+    <p class="sub">The bot will cheer for you by name!</p>
+    <input id="nameInput" maxlength="14" autocomplete="off" spellcheck="false" placeholder="Type your name" />
+    <button class="act b-pink" id="nameSave" style="width:100%">✓ That's me!</button>
+  </div></div>
+
+  <div id="toast"></div>
+  <div id="loading"><div class="d">🏓</div>Warming up the paddles…</div>
+  <script type="module" src="/src/ponging.js"></script>
+</body>
+</html>

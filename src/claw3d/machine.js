@@ -121,7 +121,7 @@ export function buildMachine(M, { lite = false } = {}) {
   for (const gd of GUARDS) { const w = gd.max.x - gd.min.x, d = gd.max.z - gd.min.z; const m = new THREE.Mesh(new THREE.BoxGeometry(w, GUARD_H, d), acrylic); m.position.set((gd.min.x + gd.max.x) / 2, PF + GUARD_H / 2, (gd.min.z + gd.max.z) / 2); m.renderOrder = 2; g.add(m); rbox(Math.max(w, 0.018), 0.012, Math.max(d, 0.018), chrome, m.position.x, PF + GUARD_H, m.position.z, g, 0.004); }
   const chuteLed = new THREE.Mesh(new THREE.PlaneGeometry(HOLE.x1 - HOLE.x0 - 0.02, HOLE.z1 - HOLE.z0 - 0.02), MAT.glow(M.led, 0.9)); chuteLed.rotation.x = -Math.PI / 2; chuteLed.position.set((HOLE.x0 + HOLE.x1) / 2, PF - 0.28, (HOLE.z0 + HOLE.z1) / 2); g.add(chuteLed);
   // back panel art, chrome posts, glass
-  const back = new THREE.Mesh(new THREE.PlaneGeometry(IW + 0.06, IH), new THREE.MeshStandardMaterial({ map: backTex(M), roughness: 0.5, emissive: "#ffffff", emissiveMap: null, emissiveIntensity: 0 })); back.material.emissiveMap = back.material.map; back.material.emissiveIntensity = 0.25; back.position.set(0, PF + IH / 2, -ID / 2 - 0.02); g.add(back);
+  const back = new THREE.Mesh(new THREE.PlaneGeometry(IW + 0.06, IH), new THREE.MeshStandardMaterial({ map: backTex(M), roughness: 0.5, emissive: "#ffffff", emissiveMap: null, emissiveIntensity: 0 })); back.material.emissiveMap = back.material.map; back.material.emissiveIntensity = 0.1; back.position.set(0, PF + IH / 2, -ID / 2 - 0.02); g.add(back);
   for (const x of [-1, 1]) { const side = new THREE.Mesh(new THREE.PlaneGeometry(0.06, IH), body); side.position.set(x * (IW / 2 + 0.03), PF + IH / 2, -ID / 2 - 0.02); g.add(side); }
   for (const x of [-1, 1]) for (const z of [-1, 1]) cylm(0.024, 0.024, IH, chrome, x * (IW / 2 + 0.05), PF + IH / 2, z * (ID / 2 + 0.05), g, 20);
   const glass = MAT.glass("#eaf6ff", lite ? 0.1 : 0.06), streak = new THREE.MeshBasicMaterial({ map: glassStreaks(), transparent: true, opacity: 0.05, depthWrite: false, blending: THREE.AdditiveBlending });
@@ -218,6 +218,6 @@ export function buildRoom(scene, { radius = 7.5 } = {}) {
   for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2, p = new THREE.Mesh(new THREE.CircleGeometry(0.35, 24), MAT.glow("#fff4e0", 1.6)); p.rotation.x = Math.PI / 2; p.position.set(Math.sin(a) * 3.2, 4.58, Math.cos(a) * 3.2); room.add(p); }
   const sign = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 1.05), new THREE.MeshStandardMaterial({ map: signTex("CLAWMANIA", { emoji: "🕹️", glow: "#ff3fa4", font: 170 }), emissive: "#ffffff", emissiveIntensity: 1.3, transparent: true }));
   sign.material.emissiveMap = sign.material.map; sign.position.set(0, 3.0, -(radius - 0.12)); room.add(sign);
-  scene.add(new THREE.HemisphereLight("#b9a6ff", "#2a1640", 0.9));
+  scene.add(new THREE.HemisphereLight("#b9a6ff", "#2a1640", 0.6));
   return room;
 }

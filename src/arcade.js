@@ -9,10 +9,11 @@ import { wheel, claw, vr, race, laser } from "./arcade3d/games1.js";
 import { hockey, fish, skee, mole, hoops } from "./arcade3d/games2.js";
 import { pusher, darts, bowling, dance, climb, snackjob, prizejob } from "./arcade3d/games3.js";
 import { gallery, hammer, rings, memory, penalty } from "./arcade3d/games4.js";
+import { stacker, pegdrop, golf, stars, rocket, chickens } from "./arcade3d/games5.js";
 import { PRIZES, prizeById, playPrize, SNACKS } from "./arcade-prizes.js";
 import { THREE, makeKid } from "./arcade3d/lib.js";
 
-const GAMES = [race, claw, vr, wheel, laser, hockey, fish, skee, mole, hoops, pusher, darts, bowling, dance, gallery, hammer, rings, memory, penalty, climb, snackjob, prizejob];
+const GAMES = [race, claw, vr, wheel, laser, hockey, fish, skee, mole, hoops, pusher, darts, bowling, dance, gallery, hammer, rings, memory, penalty, stacker, pegdrop, golf, stars, rocket, chickens, climb, snackjob, prizejob];
 const $ = (id) => document.getElementById(id);
 const TICKET_BONUS = 1.5; // generous arcade: every payout ×1.5
 

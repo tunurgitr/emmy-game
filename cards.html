@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Emmy's Card Catastrophe</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink: #24124a; --night: #120a1c; --gold: #ffd25f; --pink: #ff5fae; --cream: #fff8ec; --muted: #8a7a9a; --wood: #4a2c18; }
+    html, body { height: 100%; overflow: hidden; background: var(--night); font-family: "Fredoka", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button { font-family: inherit; touch-action: manipulation; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
+    .ui.show { display: block; }
+    .ui > *, .ui button { pointer-events: auto; }
+    /* top bar */
+    .topbar { position: fixed; z-index: 8; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+    .topbar > div { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
+    .topbar .right { justify-content: flex-end; }
+    .pill, .ghost { font-weight: 700; padding: 6px 13px; border-radius: 999px; font-size: 16px; background: rgba(28,16,40,.78); color: #fff; border: 2px solid rgba(255,255,255,.22); backdrop-filter: blur(6px); white-space: nowrap; }
+    .ghost { cursor: pointer; text-decoration: none; } .ghost:active { transform: scale(.94); }
+    .coins { border-color: var(--gold); color: var(--gold); }
+    #giftPill { display: none; border-color: #7cff9a; color: #b8ffc8; animation: wig 1.2s ease-in-out infinite; }
+    .bump { animation: bump .45s ease; } @keyframes bump { 30% { transform: scale(1.25) rotate(-4deg); } }
+    @keyframes wig { 50% { transform: rotate(-5deg) scale(1.06); } }
+    /* buttons */
+    button.act { font-weight: 700; font-size: 18px; cursor: pointer; border: none; border-radius: 18px; padding: 12px 20px; color: #fff; box-shadow: 0 5px 0 rgba(0,0,0,.35); transition: transform .08s; text-shadow: 0 2px 0 rgba(0,0,0,.2); }
+    button.act:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0,0,0,.35); }
+    button.act:disabled { opacity: .5; cursor: not-allowed; filter: grayscale(.5); }
+    .b-pink { background: linear-gradient(180deg, #ff7ac0, #d9307f); } .b-gold { background: linear-gradient(180deg, #ffe27a, #f0a800); color: var(--ink) !important; text-shadow: none !important; }
+    .b-green { background: linear-gradient(180deg, #7ee28f, #2fa855); color: #0d2a14 !important; text-shadow: none !important; } .b-purple { background: linear-gradient(180deg, #a985ff, #6236d0); }
+    .b-dark { background: rgba(28,16,40,.85); border: 2px solid rgba(255,255,255,.3) !important; } .b-blue { background: linear-gradient(180deg, #6fc2ff, #2a7ad8); }
+    #toast { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 54px); transform: translate(-50%, -20px); opacity: 0; transition: all .3s; background: #fff; color: var(--ink); padding: 9px 18px; border-radius: 999px; font-weight: 700; font-size: 16px; z-index: 40; pointer-events: none; box-shadow: 0 6px 24px rgba(0,0,0,.4); max-width: 92vw; text-align: center; }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    .rchip { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--rc); padding: 2px 9px; border-radius: 999px; letter-spacing: .3px; white-space: nowrap; }
+    .goldshine { background: linear-gradient(100deg, #c88a00 20%, #fff3a8 45%, #ffd23f 55%, #c88a00 80%) !important; background-size: 250% 100% !important; animation: shine 2.2s linear infinite; color: var(--ink) !important; }
+    .pinkshine { background: linear-gradient(100deg, #e0650a 20%, #ffd79a 45%, #ff9a3c 55%, #e0650a 80%) !important; background-size: 250% 100% !important; animation: shine 2s linear infinite; }
+    .holochip { background: linear-gradient(100deg, var(--rc) 25%, #c9fbff 45%, #ffd1f4 55%, var(--rc) 75%) !important; background-size: 250% 100% !important; animation: shine 2.6s linear infinite; }
+    .rainbow { background: linear-gradient(90deg, #ff5d8f, #ffb347, #ffe066, #7cffb0, #6ec6ff, #b18cff, #ff5d8f) !important; background-size: 300% 100% !important; animation: shine 1.5s linear infinite; color: var(--ink) !important; }
+    @keyframes shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+    /* the shop */
+    #shopHint { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 52px); transform: translateX(-50%); color: #fff; font-weight: 700; font-size: 14px; text-shadow: 0 2px 6px #000; white-space: nowrap; pointer-events: none; transition: opacity .6s; }
+    #station { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(20px); opacity: 0; transition: transform .3s cubic-bezier(.2,1.5,.4,1), opacity .2s; width: min(580px, 94vw); background: rgba(28,16,30,.88); backdrop-filter: blur(10px); border-radius: 24px; padding: 12px 16px 14px; color: #fff; border: 2px solid var(--sc, var(--gold)); box-shadow: 0 8px 30px rgba(0,0,0,.5); text-align: center; pointer-events: none; }
+    #station.show { transform: translateX(-50%); opacity: 1; pointer-events: auto; }
+    #station h2 { font-size: clamp(20px, 5vw, 26px); line-height: 1.1; } #station p { font-size: 14px; opacity: .9; margin: 4px 0 8px; font-weight: 500; }
+    #station .row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+    .odds { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+    .lucky { display: inline-flex; gap: 2px; align-items: center; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.1); padding: 3px 10px; border-radius: 999px; }
+    .lucky i { font-style: normal; filter: grayscale(1) opacity(.35); } .lucky i.on { filter: none; }
+    /* opening */
+    #oPrompt { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 56px); transform: translateX(-50%); background: #fff; padding: 9px 18px; border-radius: 999px; font-weight: 700; font-size: 17px; max-width: 92vw; text-align: center; box-shadow: 0 0 24px rgba(255,255,255,.35); pointer-events: none; display: none; animation: bob 1.6s ease-in-out infinite; }
+    @keyframes bob { 50% { transform: translateX(-50%) translateY(-4px); } }
+    #oSkip { position: fixed; right: 12px; bottom: max(14px, env(safe-area-inset-bottom)); font-size: 14px; padding: 8px 12px; }
+    #oCard, #oDone, #iCard { position: fixed; left: 50%; bottom: max(12px, env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(30px); opacity: 0; transition: transform .4s cubic-bezier(.2,1.6,.4,1), opacity .25s; width: min(520px, 94vw); background: rgba(255,248,236,.97); border-radius: 24px; padding: 10px 16px 12px; text-align: center; box-shadow: 0 0 34px var(--rc, rgba(255,255,255,.4)); border: 3px solid var(--rc, #fff); pointer-events: none; }
+    #oCard.show, #oDone.show, #iCard.show { transform: translateX(-50%); opacity: 1; pointer-events: auto; }
+    #oCard h2, #oDone h2, #iCard h2 { font-size: clamp(20px, 5vw, 26px); line-height: 1.1; margin: 2px 0; }
+    .blurb { font-size: 14px; color: #5a4a6a; font-weight: 500; margin: 3px 0 6px; }
+    .newb { position: absolute; top: -16px; right: -6px; background: var(--gold); font-weight: 700; font-size: 16px; padding: 4px 12px; border-radius: 999px; transform: rotate(10deg); box-shadow: 0 0 18px var(--gold); }
+    .tapnext { font-size: 13px; color: var(--muted); font-weight: 700; margin-top: 4px; }
+    .btnrow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; } .btnrow .act { font-size: 16px; padding: 10px 15px; }
+    .pull { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin: 4px 0 8px; }
+    #banner { position: fixed; left: 50%; top: 30%; transform: translate(-50%, -50%) scale(.4); opacity: 0; font-size: clamp(34px, 9vw, 70px); font-weight: 700; color: #fff; text-shadow: 0 0 18px var(--bc, var(--pink)), 0 0 36px var(--bc, var(--pink)), 0 4px 0 rgba(0,0,0,.5); pointer-events: none; z-index: 30; white-space: nowrap; text-align: center; transition: transform .35s cubic-bezier(.2,1.6,.4,1), opacity .25s; }
+    #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); } #banner small { display: block; font-size: .36em; }
+    #iBack { position: fixed; left: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 52px); font-size: 15px; padding: 8px 14px; }
+    /* modals */
+    .modal { position: fixed; inset: 0; background: rgba(10,4,20,.62); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 20; padding: 10px; }
+    .modal.show { display: flex; }
+    .mbox { position: relative; background: var(--cream); border-radius: 26px; padding: 20px 16px; width: 100%; max-width: 940px; max-height: 92vh; overflow: auto; text-align: center; box-shadow: 0 10px 50px rgba(0,0,0,.5); animation: mpop .3s cubic-bezier(.2,1.5,.4,1); }
+    .mbox.small { max-width: 480px; }
+    @keyframes mpop { from { transform: scale(.85); opacity: .4; } }
+    .mclose { position: absolute; top: 12px; right: 12px; border: none; background: #efe3d6; color: var(--ink); font-weight: 700; font-size: 18px; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; z-index: 3; }
+    .mbox h2 { font-size: 26px; margin-bottom: 4px; } .mbox p.sub { color: var(--muted); font-size: 15px; margin-bottom: 10px; font-weight: 500; }
+    .tabs { display: flex; gap: 6px; justify-content: center; margin: 8px 0 12px; flex-wrap: wrap; } .tabs button { border: none; border-radius: 999px; padding: 7px 13px; font-weight: 700; font-size: 14px; cursor: pointer; background: #efe3d6; color: var(--ink); } .tabs button.on { background: var(--ink); color: #fff; }
+    .bgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); gap: 10px; }
+    .tile { position: relative; border: none; background: none; cursor: default; padding: 0; }
+    .tile canvas { width: 100%; height: auto; display: block; border-radius: 9px; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+    .tile.got { cursor: pointer; } .tile.got:active { transform: scale(.96); }
+    .tile.got.shiny canvas { box-shadow: 0 0 14px var(--rc), 0 3px 8px rgba(0,0,0,.25); }
+    .tile .cnt { position: absolute; bottom: 6px; right: 6px; background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 999px; }
+    .tile .nw { position: absolute; top: -6px; right: -6px; background: var(--gold); font-size: 11px; font-weight: 700; padding: 1px 7px; border-radius: 999px; box-shadow: 0 0 10px var(--gold); }
+    .progress { width: min(340px, 80%); height: 16px; background: #efe3d6; border-radius: 999px; overflow: hidden; margin: 6px auto 4px; } .progress i { display: block; height: 100%; background: linear-gradient(90deg, #ff5fae, #ffd25f, #7cff9a, #6ec6ff); }
+    .rtable { margin: 6px auto 12px; border-collapse: collapse; font-size: 14px; } .rtable td { padding: 3px 8px; text-align: left; } .rtable td.n { text-align: right; font-weight: 700; }
+    .tips { text-align: left; font-size: 16px; line-height: 1.5; margin: 10px auto 14px; max-width: 420px; font-weight: 500; }
+    .linkbtn { background: none; border: none; color: var(--muted); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 13px; margin-top: 14px; }
+    /* sorting job */
+    #sortCard { width: min(200px, 44vw); height: auto; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,.3); margin: 6px auto; display: block; }
+    #sortCard.in { animation: cin .25s ease-out; } #sortCard.out { animation: cout .22s ease-in forwards; } #sortCard.wig { animation: cwig .4s; }
+    @keyframes cin { from { transform: translateY(-40px) rotate(-8deg); opacity: 0; } } @keyframes cout { to { transform: translateY(80px) scale(.5); opacity: 0; } } @keyframes cwig { 25% { transform: rotate(-6deg); } 75% { transform: rotate(6deg); } }
+    #sortBins { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 8px; }
+    .bin { border: none; border-radius: 18px; padding: 10px 12px; min-width: 120px; cursor: pointer; background: var(--bc); color: #fff; font-weight: 700; box-shadow: 0 5px 0 rgba(0,0,0,.3); display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 14px; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+    .bin span { font-size: 30px; } .bin:active { transform: translateY(3px); } .bin.yay { animation: bump .4s; }
+    .sorttop { display: flex; justify-content: center; gap: 10px; font-weight: 700; font-size: 18px; } .tbar { height: 10px; background: #efe3d6; border-radius: 999px; overflow: hidden; margin: 6px auto; width: min(360px, 90%); } .tbar i { display: block; height: 100%; background: linear-gradient(90deg, #7cff9a, #ffd25f); }
+    #sortMsg { min-height: 20px; font-size: 14px; font-weight: 600; color: #a0507a; }
+    .gain { font-weight: 700; font-size: 22px; color: #c07a00; margin: 8px 0; }
+    #fade { position: fixed; inset: 0; background: var(--night); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 15; } #fade.show { opacity: 1; }
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 35; }
+    .fly { position: fixed; z-index: 45; font-size: 28px; pointer-events: none; animation: fly 1s cubic-bezier(.5,-0.3,.7,1) forwards; }
+    @keyframes fly { to { transform: translate(var(--dx), var(--dy)) scale(.5); opacity: .3; } }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font-size: 26px; font-weight: 700; z-index: 50; background: var(--night); text-shadow: 0 0 20px var(--pink); text-align: center; padding: 20px; }
+    .bgrid { grid-template-columns: repeat(auto-fill, minmax(min(112px, 26vw), 1fr)); }
+    @media (max-width: 600px) { .ttl { display: none; } .pill, .ghost { padding: 5px 10px; font-size: 15px; } #oSkip { bottom: auto; top: calc(max(10px, env(safe-area-inset-top)) + 96px); } .bin { min-width: 96px; } #shopHint { font-size: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 92px); white-space: normal; width: 92vw; text-align: center; } }
+    @media (prefers-reduced-motion: reduce) { * { animation-duration: 0s !important; } }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="loading">🃏 Opening up the card shop…</div>
+
+  <div class="topbar">
+    <div><a class="ghost" href="index.html" title="All games">🏠</a><span class="pill">🃏<span class="ttl"> Card Catastrophe</span></span></div>
+    <div class="right"><button class="ghost" id="giftPill">🎁 Free pack!</button><span class="pill coins" id="coinsPill">🪙 0</span><button class="ghost" id="bookBtn">📖 0/0</button><button class="ghost" id="mute">🔊</button><button class="ghost" id="musicBtn">🎵</button></div>
+  </div>
+
+  <!-- walking around the shop -->
+  <div class="ui" id="shopUi">
+    <div id="shopHint">Walk with the joystick, arrow keys or tap the floor · tap a 🐔!</div>
+    <div id="station"></div>
+  </div>
+
+  <!-- opening a pack -->
+  <div class="ui" id="openUi">
+    <div id="oPrompt"></div>
+    <button class="act b-dark" id="oSkip">⏩ Show all</button>
+    <div id="oCard"></div>
+    <div id="oDone"></div>
+  </div>
+
+  <!-- looking at one card up close -->
+  <div class="ui" id="inspectUi">
+    <button class="act b-dark" id="iBack">⬅ Back</button>
+    <div id="iCard"></div>
+  </div>
+
+  <div class="modal" id="binderModal"><div class="mbox"><button class="mclose" data-close>✕</button>
+    <h2>📖 My Binder</h2><div id="binderTop"></div><div class="tabs" id="binderTabs"></div><div id="binderBody"></div>
+    <button class="linkbtn" id="resetBtn">Start over</button></div></div>
+
+  <div class="modal" id="sortModal"><div class="mbox small" id="sortBox">
+    <h2>🗂️ Sort the Cards!</h2>
+    <div id="sortPlay"><p class="sub">Tap the box that matches the card's set!</p>
+      <div class="sorttop"><span id="sortTime">⏱️ 30</span><span id="sortScore">🗂️ 0</span></div><div class="tbar"><i id="sortBar" style="width:100%"></i></div>
+      <canvas id="sortCard"></canvas><div id="sortMsg"></div><div id="sortBins"></div></div>
+    <div id="sortEnd" style="display:none"><div id="sortResult" class="tips" style="text-align:center"></div><div class="btnrow"><button class="act b-green" id="sortAgain">🗂️ Sort more</button><button class="act b-dark" data-close>🛍️ Back to the shop</button></div></div>
+  </div></div>
+
+  <div class="modal" id="welcomeModal"><div class="mbox small">
+    <h2>🃏 Welcome to Card Catastrophe!</h2><p class="sub">The coziest card shop in town. Run by a chicken. 🐔</p>
+    <div class="tips">🚶 <b>Walk around</b> with the joystick, the arrow keys, or tap the floor.<br />🛍️ Walk up to a stand to <b>buy a pack</b> — then rip it open and flip the cards!<br />✨ There are <b>8 rarities</b>. The shiny ones are SUPER rare.<br />🏝️ Look for <b>THE ISLEE</b> island set!<br />📖 Every card goes in your <b>Binder</b>.<br />🪙 Earn coins: sell extra cards to Penny, sort cards, and tap the chickens!<br />🎁 <b>Penny has a free pack for you at the counter!</b></div>
+    <button class="act b-pink" id="welcomeGo">Let's go! 🎉</button></div></div>
+
+  <div class="modal" id="confirmModal"><div class="mbox small">
+    <h2>Start over? 🤔</h2><p class="sub">This puts away all your cards and coins so you can start a brand new binder. Are you sure?</p>
+    <div class="btnrow"><button class="act b-dark" data-close>Keep my cards</button><button class="act b-pink" id="confirmReset">Yes, start over</button></div></div></div>
+
+  <div id="banner"></div>
+  <div id="toast"></div>
+  <div id="fade"></div>
+  <canvas id="confetti"></canvas>
+  <script type="module" src="./src/cards.js"></script>
+</body>
+</html>

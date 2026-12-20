@@ -35,6 +35,7 @@
     #toast.show { opacity: 1; transform: translate(-50%, 0); }
     /* hall */
     #station { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, 94vw); background: rgba(20,10,40,.82); backdrop-filter: blur(10px); border-radius: 26px; padding: 12px 16px 14px; color: #fff; border: 2px solid var(--sc, var(--pink)); box-shadow: 0 0 30px var(--sc, var(--pink)); text-align: center; }
+    #station.off { display: none; }
     #station h2 { font-size: clamp(20px, 5vw, 26px); line-height: 1.1; } #station p { font-size: 14px; opacity: .9; margin: 4px 0 8px; font-weight: 500; }
     #station .row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
     .odds { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
@@ -48,7 +49,7 @@
     .arrow { position: fixed; top: 50%; transform: translateY(-50%); font-size: 30px; width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(20,10,40,.6); color: #fff; cursor: pointer; backdrop-filter: blur(6px); }
     .arrow:active { transform: translateY(-50%) scale(.9); }
     #prevSt { left: 10px; } #nextSt { right: 10px; }
-    #hallHint { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 52px); transform: translateX(-50%); color: #fff; font-weight: 700; font-size: 14px; text-shadow: 0 2px 6px #000; white-space: nowrap; pointer-events: none; opacity: .9; }
+    #hallHint { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 52px); transform: translateX(-50%); color: #fff; font-weight: 700; font-size: 14px; text-shadow: 0 2px 6px #000; width: min(640px, 92vw); text-align: center; pointer-events: none; opacity: .9; }
     #freeBtn { position: fixed; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 52px); display: none; animation: wig 1.2s ease-in-out infinite; font-size: 15px; padding: 8px 14px; }
     @keyframes wig { 50% { transform: rotate(-5deg) scale(1.06); } }
     /* claw machine */
@@ -129,7 +130,7 @@
 
   <!-- the arcade hall -->
   <div class="ui" id="hallUi">
-    <div id="hallHint">Swipe to look around · tap a chicken 🐔 for coins!</div>
+    <div id="hallHint">🕹️ Walk with the joystick, arrow keys or tap the floor · walk up to a machine to play · tap a chicken 🐔 for coins!</div>
     <button class="act b-gold" id="freeBtn">🎁 Free coins!</button>
     <button class="arrow" id="prevSt">‹</button><button class="arrow" id="nextSt">›</button>
     <div id="station"></div>
