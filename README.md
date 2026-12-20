@@ -8,7 +8,7 @@ Nine cheerful, [neal.fun](https://neal.fun)-style browser games for kids (built 
 - **🛍️ Emmy's Blind Bag Town** — walk to silly stores, buy blind bags, tear them open and collect **269 toys** across nine series and nine rarities (with a secret chicken in every series) — and every series plays its own way. Hatch dino eggs, stretch slime, feed fish, give Glow-Up Faces a makeover, stock shelves for coins, keep chickens in your own yard, and hear every shopkeeper say hi to you by name.
 - **🍕 Emmy's Pizza Plus** — a tiny cartoon pizza plaza (cel-shaded, chunky outlines, everything has a face) where mystery pizza boxes hold **100 silly clicker games** across twenty rarities — from Pepperoni Popper to Pizza Cat Supreme.
 - **🃏 Emmy's Card Catastrophe** — walk around a cozy, realistic 3D card shop and rip open foil packs: 144 original cards in 6 sets (including **THE ISLEE**) across 8 rarities, with shimmering holo cards, a binder, and chickens.
-- **🏓 Emmy's Ponging 'Round** — classic pong with a friendly bot (8 levels) or a friend on the same screen, and everything is customizable.
+- **🏓 Emmy's Ponging 'Round** — classic pong with a friendly bot (16 levels), coins & a shop full of styles to buy, or a friend on the same screen, and everything is customizable.
 - **🐾 Emmy's Pet Pals** — a cozy backyard where you cuddle, feed, bathe, walk and nap the cutest pets, fill up their bond hearts, and visit the **💞 Love Nest** where a light from the sky brings a baby pet. **100 pets across 12 rarities** (lots of chickens — plus an elephant and a cassowary). Walk around as your own little person in a cozy animal onesie — from your yard down the path to **Pet Town**, where you can go inside five stores — and your pets run over to love you.
 - **🕹️ Emmy's Clawmania** — a neon arcade packed with **8 super-realistic 3D claw machines**. Line up the claw (peek from the side!), hit DROP, and twist open mystery capsules: **42 capsule prizes + 25 Prize Counter prizes across 7 rarities**, a Lucky Meter that ends in a SUPER GRIP, a NEW Christmas machine, and chickens that lay coin eggs.
 
@@ -251,7 +251,7 @@ A tiny, cute 3D pizza plaza with a different look from the other towns: **cel sh
 
 ## 🕹️ Emmy's Clawmania
 
-A round neon arcade hall that **you walk around in** (the Pet Pals onesie avatar — a chicken onesie until you pick a look there; joystick on the left of the screen, arrow keys/WASD, or tap the carpet; walk up to a machine and its card pops up, Enter/Space or tap it again to play) with **8 claw machines**, a **🧽 Polish the Glass** job booth and the **🎟️ Prize Counter**. This one is deliberately the *most realistic* 3D in the collection: physically based materials (car-paint cabinets, chrome posts, reflective glass with streaks, sheen plush, glossy capsules), soft shadows, filmic tone mapping and bloom on the LED strips and marquees.
+A round neon arcade hall that **you walk around in** (the Pet Pals onesie avatar — a chicken onesie until you pick a look there; joystick on the left of the screen, arrow keys/WASD, or tap the carpet; walk up to a machine and its card pops up, Enter/Space or tap it again to play; the **👕** button opens the look mirror to change your onesie, colors, hair and more — one look shared with Pet Pals and Card Catastrophe) with **8 claw machines**, a **🧽 Polish the Glass** job booth and the **🎟️ Prize Counter**. This one is deliberately the *most realistic* 3D in the collection: physically based materials (car-paint cabinets, chrome posts, reflective glass with streaks, sheen plush, glossy capsules), soft shadows, filmic tone mapping and bloom on the LED strips and marquees.
 
 - **Real claw physics.** Capsules are little physics balls that stack, roll and bump. The claw opens, sinks until a prong or its palm touches something, closes (each prong stops when it meets a capsule) and lifts. Grip depends on how **centred** you were, how **deep** the prongs got and the machine's own grip — weak grips can slip on the way up, with the jolt at the top, or while it carries the prize to the chute. Capsules that get bumped into the chute count too! A light straight down inside the cabinet casts the claw's shadow, just like a real machine, and **👀 Side peek** (or dragging) lets you line it up from the side. 20-second timer, joystick and DROP button move on the 3D cabinet as you play.
 - **Try until you win:** every miss gives 🎟️ 1 and fills that machine's **🍀 Lucky Meter** (4–7 stars) — when it's full, the next try is a **⚡ SUPER GRIP** that holds on tight.
@@ -281,7 +281,7 @@ A cozy backyard (same cel-shaded toon look as Pizza Plus) with a picket fence, a
 ---
 ## 🃏 Emmy's Card Catastrophe
 
-A cozy, realistic 3D **card shop you walk around in** — oak floor, green wallpaper, warm lamps, Christmas lights, snow falling outside the windows — run by **Penny Pecks**, a shopkeeper hen in glasses and a bow tie. Walk with the joystick, arrow keys / WASD, or tap the floor; tap a stand to walk over to it; drag to look around. You are your Pet Pals person (same onesie and look!). Chickens wander the shop.
+A cozy, realistic 3D **card shop you walk around in** — oak floor, green wallpaper, warm lamps, Christmas lights, snow falling outside the windows — run by **Penny Pecks**, a shopkeeper hen in glasses and a bow tie. Walk with the joystick, arrow keys / WASD, or tap the floor; tap a stand to walk over to it; drag to look around. You are your Pet Pals person (same onesie and look!) — tap **👕** to change your look right in the shop. Chickens wander the shop.
 
 - **6 original sets, 144 cards:** 🏝️ **THE ISLEE** (Emmy's mysterious island set — the Islee Guardian, the Mist Whale and THE GOLDEN ISLEE), 🐔 Cluck Club (all chickens!), 🍭 Sugar Rush, 🚀 Starlight Voyage, 🦄 Dreamweave (the luckiest pack) and 🎄 **Jolly Jingle (NEW for Christmas)**. Every set has 24 cards; every card has friendly stats (💗 Cuteness · ✨ Sparkle · 🤗 Snuggle) and a little story.
 - **8 rarities:** Common · Uncommon · Rare · ✦ Holo Rare · Epic · Legendary · Mythic · ♔ Golden Secret. The big ones are *hard* on purpose (a Golden Secret is 0.03–0.05% per card); the odds are printed on every pack, on the wall poster and in the Binder. The **🍀 Lucky Star meter** promises a Holo Rare or better at least every 10 packs.
@@ -292,12 +292,14 @@ A cozy, realistic 3D **card shop you walk around in** — oak floor, green wallp
 ---
 ## 🏓 Emmy's Ponging 'Round
 
-Classic pong, decked out your way — a friendly bot match (or a two-player match on the same screen!) you can make completely yours.
+Classic pong, decked out your way — a friendly bot match (or a two-player match on the same screen!) you can make completely yours, with coins to earn and a shop full of goodies.
 
-- **👥 Two Players mode** — same-screen versus: player 1 (bottom) steers with mouse/finger or A/D, player 2 (top) uses ← → keys. Player 2 gets asked for a name once, and their names float above each paddle. First to 7; vs matches don't touch your bot win streaks.
-- **8 bot levels** — Sunny Start → Breezy → Cheery → Zippy → Super → Mega → Ultra → Mega Champion. Higher levels = faster paddle, smarter prediction and more aim wobble removed; matches are first to 5 / 7 / 11 points depending on level. Wins and your best 🔥 win streak are saved per level.
-- **Style It — everything is free:** 8 animated backgrounds (**Galaxy**, **Periwinkle**, Candy Pop, Deep Ocean, Sunset Splash, Enchanted Forest, Retro Arcade, Rainbow Parade), 6 paddle rims (Neon Glow, Candy Stripe, Golden, Starlight, Frosty…), 8 paddles (Bubblegum, Speed Stripe, Galaxy, Cozy Wood, Rainbow, Pixel Bot, Sweetheart…) and 8 puck styles (Sunny, Beach Ball, Mini Galaxy, Donut, Fireball with a flame trail, Ice Cube, Rainbow…). The rim color also tints the center line, hit sparks and the puck trail.
-- **Controls:** mouse, finger drag, ← → or A/D keys; Esc pauses. Every style has a live preview card in the Style It menu, drawn by the same code as the game itself.
+- **👥 Two Players mode** — same-screen versus: player 1 (bottom) uses **A / D** or the mouse, player 2 (top) uses **← →**. On an iPad each kid just drags a finger on their own half — both at once. Player 2 gets asked for a name once, and their names float above each paddle. First to 7; vs matches don't touch your bot win streaks.
+- **16 bot levels, all open** — Tiny Tap → Sunny Start → Breezy → Bubbly → Cheery → Hoppy → Zippy → Comet → Super → Rocket → Mega → Super Nova → Ultra → Starblazer → Mega Champion → **Legend**. Higher levels = faster paddle, smarter prediction, a quicker puck, and first to 3 / 5 / 7 / 9 / 11. Beaten levels get a ⭐; wins and your best 🔥 streak are saved.
+- **🪙 Coins:** +1 per point you score, a win bonus of 4 + 2 × level (+10 the first time you beat a level), +2 for a good try, +5 for a two-player match, and a 🎁 free gift of 15 every 3 hours. You start with 20.
+- **🛍️ Shop:** 46 things to buy — themes (Snowy Christmas 🎄, Chicken Coop 🐔, Unicorn Dream, Lava Land, Aurora Lights, Pizza Party), rims (Twinkle Lights, Rainbow Glow, Fluffy Feathers…), paddles (Chicken Buddy, Candy Cane, Gingerbread, Pizza Slice…), pucks (Chicky, Golden Egg, Ornament, Ringed Planet…), **puck trails** (Sparkle Dust, Rainbow Road, Chicken Feathers…) and **score pops** (Confetti, Heart Burst, Chick Party 🐣…). Prices 30–80; everything you buy is yours forever.
+- **Style It:** pick from everything you own — the original 8 themes, 6 rims, 8 paddles and 8 pucks stay free (**Galaxy**, **Periwinkle**, Candy Pop, Beach Ball, Fireball…). New buys wear a NEW ✨ tag. The rim color also tints the center line and hit sparks. Every style has a live preview card drawn by the same code as the game.
+- **Controls:** mouse, finger drag, ← → or A / D (keyboard paddles glide — a tap is a small nudge); Esc pauses.
 
 ---
 ## 🎨 Design decisions
@@ -353,7 +355,8 @@ npm run preview  # preview the production build
 | `cards.html` + `src/cards.js` | Card Catastrophe — HUD, coins, buying/opening packs, Binder, selling, sorting job, gifts, save |
 | `src/card3d/data.js`, `art.js`, `meshes.js`, `opener.js`, `inspect.js`, `shop.js`, `sort.js`, `fx.js`, `audio.js`, `stage.js` | The 6 sets / 8 rarities / odds, canvas-drawn card faces and foil packs, holo-shader cards, the pack opener, card close-up, the walk-around shop, the sorting job, effects, sounds, renderer |
 | `ponging.html` + `src/ponging.js` | Ponging 'Round — menu, match loop, bot AI, canvas renderer, Style It picker, save |
-| `src/ponging/catalog.js` | The style catalog: 8 themes, 6 rims, 8 paddles, 8 puck styles (each with its own draw function) + the 8 bot difficulty levels |
+| `src/ponging/catalog.js` | The style catalog: 14 themes, 12 rims, 15 paddles, 16 pucks, 7 trails, 7 score pops (shop items carry a `price`) + the 16 bot levels |
+| `src/lookmirror.js` | The shared 👕 look mirror (Clawmania + Card Catastrophe) — edits the same `emmy.pets.avatar` look Pet Pals uses |
 | `src/toys.js` | Toy catalog, rarity tiers, and trade/offer/box logic |
 | `src/fidget3d.js` | Lazy-loaded Three.js scene — procedural 3D toy archetypes |
 | `clawmania.html` + `src/clawmania.js` | Clawmania — HUD, coins/tickets, station cards, claw controls, capsule reveals, Prize Counter, Prize Book, polishing job, save |

@@ -14,7 +14,8 @@
     #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
 
     /* ---------- menu ---------- */
-    #menu { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: 20px; text-align: center; overflow: auto; background: radial-gradient(circle at 20% 15%, rgba(255,93,143,.28), transparent 45%), radial-gradient(circle at 85% 80%, rgba(110,198,255,.28), transparent 45%); }
+    #menu { position: fixed; inset: 0; z-index: 8; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 12px; padding: 20px; text-align: center; overflow: auto; background: radial-gradient(circle at 20% 15%, rgba(255,93,143,.28), transparent 45%), radial-gradient(circle at 85% 80%, rgba(110,198,255,.28), transparent 45%); }
+    #menu > :first-child { margin-top: auto; } #menu > :last-child { margin-bottom: auto; } /* centered, but scrolls from the top on short screens */
     #menu .logo { font-size: clamp(60px, 12vw, 96px); line-height: 1; filter: drop-shadow(0 6px 12px rgba(0,0,0,.35)); animation: bob 2.4s ease-in-out infinite; }
     @keyframes bob { 0%,100% { transform: translateY(0) rotate(-4deg); } 50% { transform: translateY(-10px) rotate(4deg); } }
     #menu h1 { font-size: clamp(30px, 7vw, 52px); color: #fff; text-shadow: 0 3px 0 var(--ink), 0 6px 18px rgba(0,0,0,.4); }
@@ -24,12 +25,19 @@
     button.act:hover { filter: brightness(1.08); } button.act:active { transform: translateY(4px); box-shadow: 0 1px 0 var(--ink); }
     button.act.big { font-size: 24px; padding: 14px 34px; border-radius: 22px; }
     .b-pink { background: var(--pink); } .b-blue { background: #3d8bfd; } .b-mint { background: #2fbf71; } .b-gold { background: #ffb000; color: var(--ink); } .b-white { background: var(--cream); color: var(--ink); }
-    .lvlrow { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; max-width: 560px; }
-    .lvlbtn { width: 92px; border: 3px solid var(--ink); border-radius: 16px; background: #fff; box-shadow: 0 4px 0 var(--ink); cursor: pointer; padding: 7px 4px 8px; display: flex; flex-direction: column; gap: 2px; align-items: center; color: var(--ink); }
-    .lvlbtn b { font-size: 15px; } .lvlbtn small { font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.15; }
-    .lvlbtn .stars { font-size: 12px; letter-spacing: -1px; }
+    .lvlrow { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; width: 100%; max-width: 760px; }
+    .lvlbtn { position: relative; min-width: 0; border: 3px solid var(--ink); border-radius: 14px; background: #fff; box-shadow: 0 4px 0 var(--ink); cursor: pointer; padding: 5px 3px 9px; display: flex; flex-direction: column; gap: 1px; align-items: center; color: var(--ink); overflow: hidden; }
+    .lvlbtn b { font-size: 19px; line-height: 1.05; } .lvlbtn small { font-size: 10.5px; font-weight: 600; color: var(--muted); line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .lvlbtn i { position: absolute; left: 0; bottom: 0; height: 5px; }
+    .lvlbtn .star { position: absolute; top: 1px; right: 2px; font-size: 13px; }
+    .lvlbtn.won { background: #f1fff4; }
     .lvlbtn.sel { background: var(--gold); outline: 3px solid #fff; }
     .lvlbtn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+    #lvlInfo { color: #fff; font-size: 14px; font-weight: 600; max-width: 640px; text-shadow: 0 2px 0 rgba(0,0,0,.45); line-height: 1.35; }
+    .coins { font-weight: 700; padding: 5px 14px; border-radius: 999px; font-size: 18px; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); background: #fff4c2; color: var(--ink); white-space: nowrap; display: inline-block; }
+    .coins.bump { animation: bump .35s cubic-bezier(.2,1.8,.4,1); } @keyframes bump { 40% { transform: scale(1.22); } }
+    #giftBtn { opacity: .75; } #giftBtn.ready { opacity: 1; animation: wiggle 1.4s ease-in-out infinite; }
+    @keyframes wiggle { 0%,100% { transform: rotate(0); } 10% { transform: rotate(-4deg); } 20% { transform: rotate(4deg); } 30% { transform: rotate(0); } }
     #menuStats { color: #cfc2f0; font-size: 14px; font-weight: 600; text-shadow: 0 2px 0 rgba(0,0,0,.35); }
 
     /* ---------- in-game HUD ---------- */
@@ -41,7 +49,7 @@
     .ghost { text-decoration: none; color: var(--ink); font-weight: 700; font-size: 14px; background: var(--cream); border: 3px solid var(--ink); cursor: pointer; padding: 5px 12px; border-radius: 999px; box-shadow: 0 3px 0 var(--ink); }
     .ghost:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
     #scorePill { font-weight: 700; padding: 5px 16px; border-radius: 999px; font-size: 20px; border: 3px solid var(--ink); box-shadow: 0 3px 0 var(--ink); background: #fff; white-space: nowrap; }
-    #hint { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 2px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); white-space: nowrap; pointer-events: none; }
+    #hint { position: absolute; left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); transform: translateX(-50%); color: #fff; font-size: 13px; font-weight: 700; text-shadow: 0 2px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); width: max-content; max-width: 94vw; text-align: center; pointer-events: none; }
     #vsNames { position: absolute; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 46px); transform: translateX(-50%); display: none; gap: min(30vw, 320px); font-weight: 700; font-size: 15px; color: #fff; text-shadow: 0 2px 0 var(--ink), 0 0 6px rgba(0,0,0,.6); pointer-events: none; }
     #vsNames.show { display: flex; }
 
@@ -63,6 +71,19 @@
     .card2 canvas { border-radius: 14px; border: 2px solid rgba(42,26,78,.25); background: #101; max-width: 100%; }
     .card2 b { font-size: 15px; line-height: 1.1; }
     .card2 small { font-size: 11.5px; color: var(--muted); font-weight: 600; line-height: 1.2; }
+    .card2 { position: relative; }
+    .newtag { position: absolute; top: -8px; right: -6px; background: var(--pink); color: #fff; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 999px; border: 2px solid var(--ink); animation: bump 1.2s ease-in-out infinite; }
+    .tab.hasnew::after { content: " ✨"; }
+    .morecard { background: #fff4c2; justify-content: center; } .morecard .big { font-size: 44px; }
+    .buy { font-family: inherit; font-weight: 700; font-size: 16px; border: 3px solid var(--ink); border-radius: 999px; padding: 4px 14px; background: var(--gold); color: var(--ink); box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
+    .buy.short { background: #eee6f7; color: var(--muted); } .buy.owned { background: #2fbf71; color: #fff; }
+    .card2.sparkle { animation: sparkle .7s ease-out; } @keyframes sparkle { 0% { box-shadow: 0 0 0 0 rgba(255,210,63,.9), 0 4px 0 var(--ink); } 100% { box-shadow: 0 0 0 24px rgba(255,210,63,0), 0 4px 0 var(--ink); } }
+    .shophead { display: flex; justify-content: center; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
+    .coinline { display: inline-block; margin-top: 8px; color: #b07a00; font-size: 17px; }
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 25; overflow: hidden; }
+    #confetti i { position: absolute; top: -30px; width: 10px; height: 14px; border-radius: 3px; animation: fall 2.2s linear forwards; font-style: normal; }
+    #confetti i.emo { width: auto; height: auto; font-size: 26px; background: none; }
+    @keyframes fall { to { transform: translateY(110vh) rotate(720deg); } }
     .swatch { width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--ink); box-shadow: inset -4px -6px 0 rgba(0,0,0,.18); }
     #nameInput { width: 100%; font-family: inherit; font-size: 26px; font-weight: 700; text-align: center; padding: 10px; border-radius: 18px; border: 4px solid var(--ink); outline: none; color: var(--ink); margin: 6px 0 12px; -webkit-user-select: text; user-select: text; }
     #nameInput:focus { border-color: var(--violet); }
@@ -71,7 +92,7 @@
     #toast.show { transform: translate(-50%, 0); }
     #loading { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 10px; align-items: center; justify-content: center; background: linear-gradient(160deg, #2a1a5e, #7a3cff); z-index: 50; font-weight: 700; font-size: 22px; color: #fff; }
     #loading .d { font-size: 76px; animation: spin 1.6s ease-in-out infinite; } @keyframes spin { 50% { transform: rotate(180deg) scale(1.2); } 100% { transform: rotate(360deg) scale(1); } }
-    @media (max-width: 560px) { .lvlbtn { width: 78px; } button.act.big { font-size: 20px; padding: 12px 24px; } }
+    @media (max-width: 640px) { .lvlrow { grid-template-columns: repeat(4, 1fr); max-width: 420px; } button.act.big { font-size: 20px; padding: 12px 24px; } #menu .logo { font-size: 52px; } }
   </style>
 </head>
 <body>
@@ -81,14 +102,17 @@
   <div id="menu">
     <div class="logo">🏓</div>
     <h1>Ponging 'Round</h1>
-    <p class="sub">Bounce the puck past a friendly bot! Pick a challenge level, then deck out your paddle, the rim and the puck — galaxy, periwinkle, candy… it's all yours!</p>
+    <p class="sub">Bounce the puck past a friendly bot! Pick any of 16 levels, earn 🪙 coins, and deck out your paddle, rim, puck and more in the shop!</p>
+    <div class="mrow"><span class="coins" id="menuCoins">🪙 0</span><button class="act b-white" id="giftBtn">🎁 Free gift!</button></div>
     <div class="lvlrow" id="lvlRow"></div>
+    <div id="lvlInfo"></div>
     <div class="mrow">
       <button class="act b-mint big" id="playBtn">▶ Pong!</button>
       <button class="act b-gold big" id="vsBtn">👥 Two Players</button>
     </div>
     <div class="mrow">
       <button class="act b-pink" id="styleBtn">🎨 Style It</button>
+      <button class="act b-gold" id="shopBtn">🛍️ Shop</button>
       <button class="act b-blue" id="nameBtn">✏️ My name</button>
     </div>
     <div id="menuStats"></div>
@@ -99,7 +123,7 @@
     <div class="topbar">
       <div><button class="ghost" id="pauseBtn">⏸ Pause</button></div>
       <div><span id="scorePill">0 — 0</span></div>
-      <div><button class="ghost" id="quitBtn">🏠 Menu</button></div>
+      <div><span class="coins" id="coinPill" style="font-size:15px;padding:4px 11px">🪙 0</span><button class="ghost" id="quitBtn">🏠 Menu</button></div>
     </div>
     <div id="vsNames"><span id="vsName1"></span><span id="vsName2"></span></div>
     <div id="hint">Move your mouse, finger or ← → keys!</div>
@@ -109,9 +133,19 @@
   <div class="modal" id="styleModal"><div class="mbox">
     <button class="mclose" data-close>✕</button>
     <h2>🎨 Style It</h2>
-    <p class="sub">Make every bounce yours! Everything here is free — just tap what you like.</p>
+    <p class="sub">Make every bounce yours! Tap anything you own to use it — find even more in the 🛍️ Shop.</p>
     <div class="tabs" id="styleTabs"></div>
     <div class="grid" id="styleGrid"></div>
+  </div></div>
+
+  <!-- shop -->
+  <div class="modal" id="shopModal"><div class="mbox">
+    <button class="mclose" data-close>✕</button>
+    <h2>🛍️ Pong Shop</h2>
+    <p class="sub">Score points and win matches to earn coins! Everything you buy is yours to keep forever.</p>
+    <div class="shophead"><span class="coins" id="shopCoins">🪙 0</span><button class="act b-pink" id="shopStyleBtn" style="font-size:15px;padding:6px 14px">🎨 Style It</button></div>
+    <div class="tabs" id="shopTabs"></div>
+    <div class="grid" id="shopGrid"></div>
   </div></div>
 
   <!-- pause -->
@@ -122,6 +156,7 @@
     <div style="display:flex;flex-direction:column;gap:10px">
       <button class="act b-mint" id="resumeBtn">▶ Keep ponging</button>
       <button class="act b-blue" id="pauseStyleBtn">🎨 Style It</button>
+      <button class="act b-gold" id="pauseShopBtn">🛍️ Shop</button>
       <button class="act b-white" id="restartBtn">↻ Restart match</button>
       <button class="act b-pink" id="pauseQuitBtn">🏠 Back to menu</button>
     </div>
@@ -135,6 +170,7 @@
     <div style="display:flex;flex-direction:column;gap:10px">
       <button class="act b-mint" id="againBtn">▶ Play again</button>
       <button class="act b-blue" id="overStyleBtn">🎨 Style It</button>
+      <button class="act b-gold" id="overShopBtn">🛍️ Shop</button>
       <button class="act b-white" id="overMenuBtn">🏠 Back to menu</button>
     </div>
   </div></div>
@@ -149,6 +185,7 @@
     <button class="act b-pink" id="nameSave" style="width:100%">✓ That's me!</button>
   </div></div>
 
+  <div id="confetti"></div>
   <div id="toast"></div>
   <div id="loading"><div class="d">🏓</div>Warming up the paddles…</div>
   <script type="module" src="/src/ponging.js"></script>

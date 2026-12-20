@@ -10,6 +10,7 @@
 import "./nozoom.js"; // first: no accidental Safari zoom
 import { createStage } from "./card3d/stage.js";
 import { createShop } from "./card3d/shop.js";
+import { openLookMirror } from "./lookmirror.js";
 import { createOpener } from "./card3d/opener.js";
 import { createInspect } from "./card3d/inspect.js";
 import { createSort } from "./card3d/sort.js";
@@ -131,6 +132,7 @@ setInterval(() => {
 }, 1000);
 $("giftPill").onclick = () => { SFX.tap(); if (shop.near && shop.near.kind === "counter") claimGift(); else { shop.walkTo(shop.stations.find((s) => s.id === "counter")); toast("Penny has a present for you at the counter! 🎁"); } };
 $("bookBtn").onclick = () => { SFX.tap(); openBinder(); };
+$("lookBtn").onclick = () => { if (mode !== "shop" || modalOpen) return; SFX.tap(); if (shop) shop.locked = true; openLookMirror({ onChange: (l) => shop && shop.setLook(l), onClose: () => { syncLock(); toast("👕 Looking great! 💖"); } }); };
 
 // --------------------------------------------------------------------------
 //  Buying + opening packs

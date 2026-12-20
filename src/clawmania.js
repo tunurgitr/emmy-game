@@ -8,6 +8,7 @@
 import "./nozoom.js"; // first: no accidental Safari zoom
 import { createStage } from "./claw3d/stage.js";
 import { createHall, STATIONS } from "./claw3d/hall.js";
+import { openLookMirror, lookMirrorOpen } from "./lookmirror.js";
 import { createClawView } from "./claw3d/clawview.js";
 import { createReveal } from "./claw3d/reveal.js";
 import { createPlay, HINTS } from "./claw3d/play.js";
@@ -105,6 +106,7 @@ function stationCard(i, st) {
   $("stGo").onclick = () => { SFX.tap(); openStation(i); };
 }
 function openStation(i) { const st = STATIONS[i]; if (st.kind === "machine") openMachine(st.m); else if (st.kind === "polish") startPolish(); else openCounter(); }
+$("lookBtn").onclick = () => { SFX.tap(); openLookMirror({ fallback: { onesie: "chicken" }, onChange: (l) => hall && hall.setLook(l), onClose: () => toast("👕 Looking great! 💖") }); };
 $("prevSt").onclick = () => hall.walkTo((hall.sel < 0 ? nearSt() : hall.sel) - 1); $("nextSt").onclick = () => hall.walkTo((hall.sel < 0 ? nearSt() : hall.sel) + 1);
 const nearSt = () => { const a = Math.atan2(hall.me.x, -hall.me.z); return Math.round(a / 0.34 + (STATIONS.length - 1) / 2); };
 function goHall() { fadeTo(() => { stage.show(hall); setMode("hall"); stationCard(hall.sel, STATIONS[hall.sel]); }); }
@@ -283,7 +285,7 @@ function startPolish() {
 // --------------------------------------------------------------------------
 setTimeout(() => {
   hall = createHall(stage, {
-    select: (i, st) => stationCard(i, st), open: (i) => openStation(i), canWalk: () => mode === "hall" && !modalOpen,
+    select: (i, st) => stationCard(i, st), open: (i) => openStation(i), canWalk: () => mode === "hall" && !modalOpen && !lookMirrorOpen(),
     egg(n, at, ch) { addCoins(n, at); toast(ch.golden ? `A golden egg from the golden hen! +${n} 🪙` : `Bawk! She laid an egg full of coins! +${n} 🪙`); },
     chickenBusy() { toast("She's having a little rest — try another chicken! 🐔"); },
   });

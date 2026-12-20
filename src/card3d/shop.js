@@ -249,7 +249,7 @@ export function createShop(stage, ev = {}) {
 
   // ---- YOU
   const look = (() => { try { return { ...DEFAULT_LOOK, ...JSON.parse(localStorage.getItem("emmy.pets.avatar") || "{}") }; } catch { return { ...DEFAULT_LOOK }; } })();
-  const av = makeAvatar(look); av.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); av.root.add(blobShadow(0.38, 0.4)); scene.add(av.root);
+  let av = null; const dressUp = (l) => { if (av) { scene.remove(av.root); av.dispose(); } av = makeAvatar(l); av.root.traverse((o) => { if (o.isMesh) o.castShadow = true; }); av.root.add(blobShadow(0.38, 0.4)); scene.add(av.root); }; dressUp(look);
   const me = { x: 1.0, z: 1.5, yaw: Math.PI, speed: 0, tx: null, tz: null, goal: null, mode: "idle", modeT: 0 };
   const blocked = (x, z, r = ME_R) => x < -HX + r || x > HX - r || z < -HZ + r || z > HZ - r || solids.some(([a, b, c, d]) => x > a - r && x < b + r && z > c - r && z < d + r);
   function push() { // slide out of furniture
@@ -358,6 +358,7 @@ export function createShop(stage, ev = {}) {
   let pennyHi = 0;
   placeCamera(0, true);
   return {
+    setLook: (l) => dressUp(l),
     scene, camera, bloom: 0.28, bloomThreshold: 1.0, update, pointer, stations, chickens, me,
     enter() { active = true; placeCamera(0, true); }, leave() { active = false; keys.clear(); endJoy(); },
     set locked(v) { locked = v; if (v) { keys.clear(); endJoy(); me.tx = null; } }, get locked() { return locked; },

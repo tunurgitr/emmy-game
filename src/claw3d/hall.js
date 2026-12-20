@@ -68,7 +68,9 @@ export function createHall(stage, ev = {}) {
   }
 
   // 🧒 YOU — the same walking buddy as in Pet Pals (in a chicken onesie if you haven't picked a look yet!)
-  const you = makeAvatar(myLook()), AV = 0.6; you.root.scale.setScalar(AV); you.root.add(blobShadow(0.5, 0.45)); scene.add(you.root);
+  let you = null; const AV = 0.6;
+  const dressUp = (look) => { if (you) { scene.remove(you.root); you.dispose(); } you = makeAvatar(look); you.root.scale.setScalar(AV); you.root.add(blobShadow(0.5, 0.45)); scene.add(you.root); };
+  dressUp(myLook());
   const st0 = spotOf(1), me = { x: st0.x * 0.8, z: st0.z * 0.8, yaw: Math.PI, tx: null, tz: null, go: -1, speed: 0, wave: 0 };
   let sel = -1, camYaw = angleOf(1), drag = null;
   const select = (i, quiet) => { if (i === sel) return; sel = i; if (!quiet && i >= 0) SFX.tap(); ev.select && ev.select(sel, STATIONS[sel]); };
@@ -141,7 +143,7 @@ export function createHall(stage, ev = {}) {
       if (stage.ray(e, camera).intersectPlane(ground, gp)) { me.tx = gp.x; me.tz = gp.z; me.go = -1; }
     }
   }
-  const api = { scene, camera, bloom: 0.32, update, pointer, chickens, STATIONS, me, you,
+  const api = { scene, camera, bloom: 0.32, update, pointer, chickens, STATIONS, me, get you() { return you; }, setLook: (l) => { dressUp(l); me.wave = 1.5; },
     select: (i) => walkTo(i), get sel() { return sel; }, walkTo,
     teleport(i) { const p = spotOf(clamp(i, 0, STATIONS.length - 1)); me.x = p.x; me.z = p.z; me.tx = null; me.go = -1; camYaw = angleOf(i); me.yaw = me.face = Math.atan2(Math.sin(angleOf(i)), -Math.cos(angleOf(i))); },
     enter() { joyEl.style.display = "none"; joy.id = null; ev.select && ev.select(sel, STATIONS[sel]); }, leave() { joyEl.style.display = "none"; joy.id = null; keys.clear(); } };
