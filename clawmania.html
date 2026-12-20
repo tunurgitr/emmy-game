@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Emmy's Clawmania</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink: #1b0f33; --night: #140a28; --pink: #ff3fa4; --cyan: #3ef0ff; --gold: #ffd23f; --lime: #7cff6a; --purple: #9a6bff; --cream: #fff7fb; --muted: #8a7aa8; }
+    html, body { height: 100%; overflow: hidden; background: var(--night); font-family: "Fredoka", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
+    button { font-family: inherit; touch-action: manipulation; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+    .ui { position: fixed; inset: 0; pointer-events: none; z-index: 5; display: none; }
+    .ui.show { display: block; }
+    .ui > *, .ui button { pointer-events: auto; }
+    /* top bar */
+    .topbar { position: fixed; z-index: 8; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; pointer-events: none; }
+    .topbar > div { display: flex; gap: 7px; align-items: center; flex-wrap: wrap; pointer-events: auto; }
+    .topbar .right { justify-content: flex-end; }
+    .pill, .ghost { font-weight: 700; padding: 6px 13px; border-radius: 999px; font-size: 16px; background: rgba(20,10,40,.72); color: #fff; border: 2px solid rgba(255,255,255,.25); backdrop-filter: blur(6px); white-space: nowrap; box-shadow: 0 0 14px rgba(255,63,164,.25); }
+    .ghost { cursor: pointer; text-decoration: none; }
+    .ghost:active { transform: scale(.94); }
+    .coins { border-color: var(--gold); color: var(--gold); } .tix { border-color: var(--pink); color: #ffc2e2; }
+    .bump { animation: bump .45s ease; } @keyframes bump { 30% { transform: scale(1.25) rotate(-4deg); } }
+    /* big neon buttons */
+    button.act { font-weight: 700; font-size: 18px; cursor: pointer; border: none; border-radius: 18px; padding: 12px 20px; color: #fff; box-shadow: 0 6px 0 rgba(0,0,0,.35), 0 0 22px var(--glow, rgba(255,63,164,.5)); transition: transform .08s, filter .1s; text-shadow: 0 2px 0 rgba(0,0,0,.25); }
+    button.act:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(0,0,0,.35); }
+    button.act:disabled { opacity: .45; cursor: not-allowed; filter: grayscale(.5); }
+    .b-pink { background: linear-gradient(180deg, #ff6fbd, #e0207f); --glow: rgba(255,63,164,.6); } .b-cyan { background: linear-gradient(180deg, #5ff6ff, #11a9c9); --glow: rgba(62,240,255,.5); color: var(--ink) !important; text-shadow: none !important; }
+    .b-gold { background: linear-gradient(180deg, #ffe066, #ffae00); --glow: rgba(255,210,63,.6); color: var(--ink) !important; text-shadow: none !important; } .b-lime { background: linear-gradient(180deg, #a8ff8a, #3fbf62); --glow: rgba(124,255,106,.5); color: var(--ink) !important; text-shadow: none !important; }
+    .b-purple { background: linear-gradient(180deg, #b997ff, #6b3cd6); --glow: rgba(154,107,255,.6); } .b-dark { background: rgba(20,10,40,.8); border: 2px solid rgba(255,255,255,.3) !important; --glow: transparent; }
+    #toast { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 54px); transform: translate(-50%, -20px); opacity: 0; transition: all .3s; background: #fff; color: var(--ink); padding: 9px 18px; border-radius: 999px; font-weight: 700; font-size: 16px; z-index: 40; pointer-events: none; box-shadow: 0 0 24px rgba(255,63,164,.6); max-width: 92vw; text-align: center; }
+    #toast.show { opacity: 1; transform: translate(-50%, 0); }
+    /* hall */
+    #station { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(560px, 94vw); background: rgba(20,10,40,.82); backdrop-filter: blur(10px); border-radius: 26px; padding: 12px 16px 14px; color: #fff; border: 2px solid var(--sc, var(--pink)); box-shadow: 0 0 30px var(--sc, var(--pink)); text-align: center; }
+    #station h2 { font-size: clamp(20px, 5vw, 26px); line-height: 1.1; } #station p { font-size: 14px; opacity: .9; margin: 4px 0 8px; font-weight: 500; }
+    #station .row { display: flex; gap: 8px; justify-content: center; align-items: center; flex-wrap: wrap; }
+    .odds { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin-bottom: 8px; }
+    .rchip { display: inline-block; font-size: 11px; font-weight: 700; color: #fff; background: var(--rc); padding: 2px 9px; border-radius: 999px; letter-spacing: .4px; text-transform: uppercase; }
+    .goldshine { background: linear-gradient(100deg, #e09a00 20%, #fff3a8 45%, #ffd23f 55%, #e09a00 80%) !important; background-size: 250% 100% !important; animation: shine 2.2s linear infinite; color: var(--ink) !important; }
+    .pinkshine { background: linear-gradient(100deg, #e0307f 20%, #ffd6ec 45%, #ff6fbd 55%, #e0307f 80%) !important; background-size: 250% 100% !important; animation: shine 2s linear infinite; }
+    .rainbow { background: linear-gradient(90deg, #ff5d8f, #ffb347, #ffe066, #7cffb0, #6ec6ff, #b18cff, #ff5d8f) !important; background-size: 300% 100% !important; animation: shine 1.5s linear infinite; color: var(--ink) !important; }
+    @keyframes shine { from { background-position: 100% 0; } to { background-position: -150% 0; } }
+    .lucky { display: inline-flex; gap: 2px; align-items: center; font-size: 13px; font-weight: 700; background: rgba(255,255,255,.1); padding: 3px 10px; border-radius: 999px; }
+    .lucky i { font-style: normal; filter: grayscale(1) opacity(.35); } .lucky i.on { filter: none; }
+    .arrow { position: fixed; top: 50%; transform: translateY(-50%); font-size: 30px; width: 58px; height: 58px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); background: rgba(20,10,40,.6); color: #fff; cursor: pointer; backdrop-filter: blur(6px); }
+    .arrow:active { transform: translateY(-50%) scale(.9); }
+    #prevSt { left: 10px; } #nextSt { right: 10px; }
+    #hallHint { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 52px); transform: translateX(-50%); color: #fff; font-weight: 700; font-size: 14px; text-shadow: 0 2px 6px #000; white-space: nowrap; pointer-events: none; opacity: .9; }
+    #freeBtn { position: fixed; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 52px); display: none; animation: wig 1.2s ease-in-out infinite; font-size: 15px; padding: 8px 14px; }
+    @keyframes wig { 50% { transform: rotate(-5deg) scale(1.06); } }
+    /* claw machine */
+    #clawTop { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 50px); transform: translateX(-50%); display: flex; gap: 8px; align-items: center; pointer-events: none; }
+    #timer { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 700; color: #fff; background: conic-gradient(var(--cyan) calc(var(--p, 1) * 360deg), rgba(255,255,255,.12) 0); position: relative; }
+    #timer::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: rgba(20,10,40,.88); } #timer span { position: relative; }
+    #timer.low { background: conic-gradient(var(--pink) calc(var(--p, 1) * 360deg), rgba(255,255,255,.12) 0); animation: bump .5s infinite; }
+    #luckBox { background: rgba(20,10,40,.8); color: #fff; padding: 7px 12px; border-radius: 16px; font-size: 13px; font-weight: 700; text-align: center; backdrop-filter: blur(6px); }
+    #luckBox .lucky { font-size: 16px; background: none; padding: 0; } #luckBox.super { box-shadow: 0 0 24px var(--gold); border: 2px solid var(--gold); animation: wig .8s infinite; }
+    .pad { position: fixed; left: max(14px, env(safe-area-inset-left)); bottom: max(16px, env(safe-area-inset-bottom)); display: grid; grid-template-columns: repeat(3, 66px); grid-template-rows: repeat(3, 66px); gap: 4px; }
+    .pad button { border-radius: 18px; border: 2px solid rgba(255,255,255,.4); background: rgba(20,10,40,.7); color: #fff; font-size: 28px; cursor: pointer; backdrop-filter: blur(6px); box-shadow: 0 4px 0 rgba(0,0,0,.4); }
+    .pad button.on { background: var(--cyan); color: var(--ink); transform: translateY(3px); box-shadow: none; }
+    .pad .u { grid-column: 2; grid-row: 1; } .pad .l { grid-column: 1; grid-row: 2; } .pad .r { grid-column: 3; grid-row: 2; } .pad .d { grid-column: 2; grid-row: 3; }
+    .pad .mid { grid-column: 2; grid-row: 2; display: grid; place-items: center; font-size: 11px; color: #fff; font-weight: 700; opacity: .7; text-align: center; pointer-events: none; }
+    #dropBtn { position: fixed; right: max(18px, env(safe-area-inset-right)); bottom: max(22px, env(safe-area-inset-bottom)); width: 128px; height: 128px; border-radius: 50%; font-size: 28px; font-weight: 700; color: #fff; border: 6px solid #ffd0d0; background: radial-gradient(circle at 40% 35%, #ff7b7b, #e01a2a 70%); box-shadow: 0 8px 0 #7a0a14, 0 0 40px rgba(255,60,60,.8); cursor: pointer; animation: pulse 1s ease-in-out infinite; }
+    #dropBtn:active { transform: translateY(6px); box-shadow: 0 2px 0 #7a0a14; } @keyframes pulse { 50% { box-shadow: 0 8px 0 #7a0a14, 0 0 60px rgba(255,60,60,1); } }
+    #startWrap { position: fixed; left: 50%; bottom: max(22px, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; align-items: center; }
+    #startBtn { font-size: 22px; padding: 16px 28px; animation: wig 1.4s ease-in-out infinite; }
+    #clawSide { position: fixed; right: 12px; top: calc(max(10px, env(safe-area-inset-top)) + 130px); display: flex; flex-direction: column; gap: 8px; }
+    #clawSide button { font-size: 14px; padding: 8px 12px; }
+    #banner { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%) scale(.4); opacity: 0; font-size: clamp(34px, 9vw, 72px); font-weight: 700; color: #fff; text-shadow: 0 0 20px var(--bc, var(--pink)), 0 0 40px var(--bc, var(--pink)), 0 4px 0 rgba(0,0,0,.5); pointer-events: none; z-index: 30; white-space: nowrap; text-align: center; transition: transform .35s cubic-bezier(.2,1.6,.4,1), opacity .25s; }
+    #banner.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+    #banner small { display: block; font-size: .38em; }
+    /* reveal + play */
+    #rPrompt { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 60px); transform: translateX(-50%); background: #fff; padding: 9px 18px; border-radius: 999px; font-weight: 700; font-size: 18px; white-space: nowrap; box-shadow: 0 0 24px rgba(255,255,255,.6); pointer-events: none; display: none; }
+    #rCard, #pCard { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%) translateY(30px); opacity: 0; transition: transform .45s cubic-bezier(.2,1.6,.4,1), opacity .3s; width: min(520px, 94vw); background: rgba(255,247,251,.96); border-radius: 26px; padding: 12px 16px 14px; text-align: center; box-shadow: 0 0 40px var(--rc, #fff); border: 3px solid var(--rc, #fff); pointer-events: none; }
+    #rCard.show, #pCard.show { transform: translateX(-50%) translateY(0); opacity: 1; pointer-events: auto; }
+    #rCard h2, #pCard h2 { font-size: clamp(22px, 5.5vw, 30px); line-height: 1.1; margin: 4px 0 2px; }
+    #rCard .blurb, #pCard .blurb { font-size: 14px; color: #5a4a7a; font-weight: 500; margin: 4px 0 8px; }
+    #rCard .gain { font-weight: 700; font-size: 16px; color: #c0207a; margin-bottom: 8px; }
+    #rCard .newb { position: absolute; top: -16px; right: -8px; background: var(--gold); font-weight: 700; font-size: 16px; padding: 4px 12px; border-radius: 999px; transform: rotate(12deg); box-shadow: 0 0 18px var(--gold); }
+    .btnrow { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; } .btnrow .act { font-size: 16px; padding: 10px 16px; }
+    #pCard { opacity: 1; transform: translateX(-50%); pointer-events: auto; } #pCard .hint { font-weight: 700; color: #c0207a; font-size: 15px; margin-bottom: 8px; }
+    /* polishing */
+    #polishCanvas { position: fixed; inset: 0; z-index: 6; display: none; touch-action: none; cursor: none; }
+    #polishTop { position: fixed; left: 50%; top: calc(max(10px, env(safe-area-inset-top)) + 52px); transform: translateX(-50%); background: rgba(20,10,40,.85); color: #fff; padding: 8px 18px; border-radius: 999px; font-weight: 700; font-size: 17px; white-space: nowrap; z-index: 7; pointer-events: none; }
+    /* modals */
+    .modal { position: fixed; inset: 0; background: rgba(10,4,24,.6); backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center; z-index: 20; padding: 10px; }
+    .modal.show { display: flex; }
+    .mbox { position: relative; background: var(--cream); border-radius: 28px; padding: 20px 16px; width: 100%; max-width: 920px; max-height: 92vh; overflow: auto; text-align: center; box-shadow: 0 0 50px rgba(255,63,164,.5); animation: mpop .3s cubic-bezier(.2,1.5,.4,1); }
+    .mbox.small { max-width: 480px; }
+    @keyframes mpop { from { transform: scale(.85); opacity: .4; } }
+    .mclose { position: absolute; top: 12px; right: 12px; border: none; background: #ece4f6; color: var(--ink); font-weight: 700; font-size: 18px; width: 42px; height: 42px; border-radius: 50%; cursor: pointer; z-index: 3; }
+    .mbox h2 { font-size: 26px; margin-bottom: 4px; } .mbox p.sub { color: var(--muted); font-size: 15px; margin-bottom: 12px; font-weight: 500; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+    .card { background: #fff; border-radius: 20px; padding: 8px 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 3px solid var(--rc); position: relative; }
+    .card img { width: 110px; height: 110px; object-fit: contain; opacity: 0; transition: opacity .3s; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--rc) 28%, #fff) 0%, #f4eefb 60%, transparent 72%); } .card img.ok { opacity: 1; }
+    .card .em { position: absolute; top: 40px; font-size: 44px; } .card img.ok + .em { display: none; }
+    .card b { font-size: 14px; line-height: 1.15; } .card .price { font-weight: 700; color: #c0207a; font-size: 15px; }
+    .card button.act { font-size: 14px; padding: 7px 12px; width: 100%; }
+    .card .own { position: absolute; top: 6px; left: 8px; background: var(--lime); font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; }
+    .card .newtag { position: absolute; top: 6px; right: 6px; background: var(--gold); font-size: 11px; font-weight: 700; border-radius: 999px; padding: 1px 7px; box-shadow: 0 0 10px var(--gold); }
+    .card.locked { border-color: #ddd; background: #f6f2fa; } .card.locked .qm { font-size: 54px; height: 110px; display: grid; place-items: center; opacity: .4; }
+    .card.tap { cursor: pointer; } .card.tap:active { transform: scale(.96); }
+    .sect { text-align: left; font-weight: 700; font-size: 18px; margin: 16px 4px 8px; }
+    .progress { width: min(320px, 80%); height: 16px; background: #ece4f6; border-radius: 999px; overflow: hidden; margin: 6px auto 4px; } .progress i { display: block; height: 100%; background: linear-gradient(90deg, var(--pink), var(--gold), var(--lime), var(--cyan)); }
+    .tabs { display: flex; gap: 6px; justify-content: center; margin: 8px 0; flex-wrap: wrap; } .tabs button { border: none; border-radius: 999px; padding: 7px 14px; font-weight: 700; font-size: 14px; cursor: pointer; background: #ece4f6; color: var(--ink); } .tabs button.on { background: var(--pink); color: #fff; }
+    .tips { text-align: left; font-size: 16px; line-height: 1.5; margin: 10px auto 14px; max-width: 420px; font-weight: 500; }
+    .linkbtn { background: none; border: none; color: var(--muted); font-weight: 700; text-decoration: underline; cursor: pointer; font-size: 13px; margin-top: 14px; }
+    #fade { position: fixed; inset: 0; background: var(--night); opacity: 0; pointer-events: none; transition: opacity .25s; z-index: 15; }
+    #fade.show { opacity: 1; }
+    #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 35; }
+    .fly { position: fixed; z-index: 45; font-size: 28px; pointer-events: none; animation: fly 1s cubic-bezier(.5,-0.3,.7,1) forwards; }
+    @keyframes fly { to { transform: translate(var(--dx), var(--dy)) scale(.5); opacity: .3; } }
+    #loading { position: fixed; inset: 0; display: grid; place-items: center; color: #fff; font-size: 26px; font-weight: 700; z-index: 50; background: var(--night); text-shadow: 0 0 20px var(--pink); }
+    @media (max-width: 600px) { .pad { grid-template-columns: repeat(3, 56px); grid-template-rows: repeat(3, 56px); } #dropBtn { width: 108px; height: 108px; font-size: 24px; } .arrow { width: 46px; height: 46px; font-size: 24px; } #clawSide { top: auto; bottom: 150px; } }
+    @media (prefers-reduced-motion: reduce) { * { animation-duration: 0s !important; } }
+  </style>
+</head>
+<body>
+  <canvas id="view"></canvas>
+  <div id="loading">🕹️ Turning on the claw machines…</div>
+
+  <div class="topbar">
+    <div><a class="ghost" href="index.html" title="All games">🏠</a><span class="pill" id="titlePill">🕹️ Clawmania</span></div>
+    <div class="right"><span class="pill coins" id="coinsPill">🪙 0</span><span class="pill tix" id="tixPill">🎟️ 0</span><button class="ghost" id="bookBtn">📖 0/0</button><button class="ghost" id="mute">🔊</button><button class="ghost" id="musicBtn">🎵</button></div>
+  </div>
+
+  <!-- the arcade hall -->
+  <div class="ui" id="hallUi">
+    <div id="hallHint">Swipe to look around · tap a chicken 🐔 for coins!</div>
+    <button class="act b-gold" id="freeBtn">🎁 Free coins!</button>
+    <button class="arrow" id="prevSt">‹</button><button class="arrow" id="nextSt">›</button>
+    <div id="station"></div>
+  </div>
+
+  <!-- playing a machine -->
+  <div class="ui" id="clawUi">
+    <div id="clawTop"><div id="timer"><span id="timerN">20</span></div><div id="luckBox"></div></div>
+    <div id="clawSide"><button class="act b-dark" id="backBtn">⬅ Arcade</button><button class="act b-dark" id="viewBtn">👀 Side peek</button></div>
+    <div class="pad" id="pad"><button class="u" data-dir="u">▲</button><button class="l" data-dir="l">◀</button><div class="mid">MOVE<br />CLAW</div><button class="r" data-dir="r">▶</button><button class="d" data-dir="d">▼</button></div>
+    <button id="dropBtn">DROP!</button>
+    <div id="startWrap"><button class="act b-pink" id="startBtn">Play!</button></div>
+  </div>
+
+  <!-- opening a capsule -->
+  <div class="ui" id="revealUi">
+    <div id="rPrompt"></div>
+    <div id="rCard"></div>
+  </div>
+
+  <!-- playing with a prize -->
+  <div class="ui" id="playUi"><div id="pCard"></div></div>
+
+  <!-- polishing job -->
+  <canvas id="polishCanvas"></canvas>
+  <div class="ui" id="polishUi"><div id="polishTop">🧽 Rub the smudges off the glass!</div></div>
+
+  <div class="modal" id="counterModal"><div class="mbox"><button class="mclose" data-close>✕</button>
+    <h2>🎟️ Prize Counter</h2><p class="sub">Trade your tickets for real prizes you can play with! Win tickets from every claw machine — even a miss gives you one.</p>
+    <div class="tixline" style="font-weight:700;font-size:18px;margin-bottom:10px" id="counterTix"></div>
+    <div class="grid" id="counterGrid"></div></div></div>
+
+  <div class="modal" id="bookModal"><div class="mbox"><button class="mclose" data-close>✕</button>
+    <h2>📖 My Prize Book</h2><div id="bookTop"></div><div class="tabs" id="bookTabs"></div><div id="bookBody"></div>
+    <button class="linkbtn" id="resetBtn">Start over</button></div></div>
+
+  <div class="modal" id="welcomeModal"><div class="mbox small">
+    <h2>🕹️ Welcome to Clawmania!</h2><p class="sub">The arcade with the most claw machines EVER.</p>
+    <div class="tips">🪙 <b>Coins</b> play the claw machines.<br />🕹️ Move the claw, then hit <b>DROP!</b><br />👀 Peek from the side to line it up.<br />💊 Every capsule hides a surprise prize.<br />🍀 Every miss fills your <b>Lucky Meter</b> — when it's full you get a <b>SUPER GRIP!</b><br />🎟️ Trade tickets at the Prize Counter.<br />🐔 Tap chickens and polish glass for more coins!</div>
+    <button class="act b-pink" id="welcomeGo">Let's go! 🎉</button></div></div>
+
+  <div class="modal" id="confirmModal"><div class="mbox small">
+    <h2>Start over? 🤔</h2><p class="sub">This puts away all your prizes, coins and tickets so you can start fresh. Are you sure?</p>
+    <div class="btnrow"><button class="act b-dark" style="color:#fff" data-close>Keep playing</button><button class="act b-pink" id="confirmReset">Yes, start over</button></div></div></div>
+
+  <div id="banner"></div>
+  <div id="toast"></div>
+  <div id="fade"></div>
+  <canvas id="confetti"></canvas>
+  <script type="module" src="./src/clawmania.js"></script>
+</body>
+</html>

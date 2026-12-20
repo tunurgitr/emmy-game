@@ -50,6 +50,10 @@
     a.pets .play { color: #e0508f; }
     a.pets::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 80% 15%, rgba(255,240,170,.6), transparent 40%), radial-gradient(circle at 15% 85%, rgba(255,255,255,.35), transparent 45%); }
     a.pets > * { position: relative; }
+    a.claw { background: linear-gradient(160deg, #ff3fa4 0%, #3a1a7a 100%); }
+    a.claw .play { color: #d0207f; }
+    a.claw::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 80% 15%, rgba(62,240,255,.45), transparent 40%), radial-gradient(circle at 15% 85%, rgba(255,210,63,.4), transparent 45%); pointer-events: none; }
+    a.claw > * { position: relative; }
     .new { position: absolute; top: 14px; right: -34px; background: #ffd000; color: #6a4a00; font-weight: 900; font-size: 12px; padding: 4px 40px; transform: rotate(35deg); letter-spacing: 1px; }
     a.mock { color: #8a79a6; text-decoration: none; font-size: 13px; font-weight: 600; }
     .reset-link { background: none; border: none; font-family: inherit; color: #8a79a6; font-size: 13px; font-weight: 700; cursor: pointer; text-decoration: underline; }
@@ -104,6 +108,13 @@
       <div class="icon">🐾</div>
       <div class="title">Pet Pals</div>
       <div class="desc">Walk around a cozy yard and Pet Town in your own animal onesie while the cutest pets run over to love you! Go inside the stores and put on a Pet Show. Cuddle, feed, bathe and walk them, visit the Love Nest for surprise babies, and collect 100 pets across 12 rarities — elephants, cassowaries and lots of chickens! 🐔</div>
+      <div class="play">▶ Play</div>
+    </a>
+    <a class="card claw" href="clawmania.html" id="playClaw">
+      <div class="new">NEW!</div>
+      <div class="icon">🕹️</div>
+      <div class="title">Clawmania</div>
+      <div class="desc">A neon arcade packed with 8 super-realistic 3D claw machines! Line up the claw, hit DROP and twist open mystery capsules — 7 rarities, a Lucky Meter that gives you a SUPER GRIP, 25 Prize Counter prizes, a NEW Christmas machine, and chickens that lay coin eggs! 🐔</div>
       <div class="play">▶ Play</div>
     </a>
   </div>

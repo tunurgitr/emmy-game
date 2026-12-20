@@ -1,6 +1,6 @@
 # 🎉 Emmy's Games
 
-Six cheerful, [neal.fun](https://neal.fun)-style browser games for kids (built for a 10-year-old named Emmy), picked from one landing page:
+Seven cheerful, [neal.fun](https://neal.fun)-style browser games for kids (built for a 10-year-old named Emmy), picked from one landing page:
 
 - **🦊 Emmy's Fidget Trading** — trade fidget toys with a friendly buddy, haggle for coins, collect all the rarities, open mystery boxes, and play with each toy in its own satisfying way.
 - **🕹️ Emmy's Arcade** — a *Sneaky Sasquatch*-style arcade simulator: load an arcade card with (unlimited!) money, win tickets in 10 mini-games, and trade them for prizes you can actually play with.
@@ -8,6 +8,7 @@ Six cheerful, [neal.fun](https://neal.fun)-style browser games for kids (built f
 - **🛍️ Emmy's Blind Bag Town** — walk to silly stores, buy blind bags, tear them open and collect **269 toys** across nine series and nine rarities (with a secret chicken in every series) — and every series plays its own way. Hatch dino eggs, stretch slime, feed fish, give Glow-Up Faces a makeover, stock shelves for coins, keep chickens in your own yard, and hear every shopkeeper say hi to you by name.
 - **🍕 Emmy's Pizza Plus** — a tiny cartoon pizza plaza (cel-shaded, chunky outlines, everything has a face) where mystery pizza boxes hold **100 silly clicker games** across twenty rarities — from Pepperoni Popper to Pizza Cat Supreme.
 - **🐾 Emmy's Pet Pals** — a cozy backyard where you cuddle, feed, bathe, walk and nap the cutest pets, fill up their bond hearts, and visit the **💞 Love Nest** where a light from the sky brings a baby pet. **100 pets across 12 rarities** (lots of chickens — plus an elephant and a cassowary). Walk around as your own little person in a cozy animal onesie — from your yard down the path to **Pet Town**, where you can go inside five stores — and your pets run over to love you.
+- **🕹️ Emmy's Clawmania** — a neon arcade packed with **8 super-realistic 3D claw machines**. Line up the claw (peek from the side!), hit DROP, and twist open mystery capsules: **42 capsule prizes + 25 Prize Counter prizes across 7 rarities**, a Lucky Meter that ends in a SUPER GRIP, a NEW Christmas machine, and chickens that lay coin eggs.
 
 **▶ Play it live: https://tunurgitr.github.io/emmy-game/**
 
@@ -243,6 +244,20 @@ A tiny, cute 3D pizza plaza with a different look from the other towns: **cel sh
 
 ---
 
+## 🕹️ Emmy's Clawmania
+
+A round neon arcade hall (swipe or use the arrows to look around) with **8 claw machines**, a **🧽 Polish the Glass** job booth and the **🎟️ Prize Counter**. This one is deliberately the *most realistic* 3D in the collection: physically based materials (car-paint cabinets, chrome posts, reflective glass with streaks, sheen plush, glossy capsules), soft shadows, filmic tone mapping and bloom on the LED strips and marquees.
+
+- **Real claw physics.** Capsules are little physics balls that stack, roll and bump. The claw opens, sinks until a prong or its palm touches something, closes (each prong stops when it meets a capsule) and lifts. Grip depends on how **centred** you were, how **deep** the prongs got and the machine's own grip — weak grips can slip on the way up, with the jolt at the top, or while it carries the prize to the chute. Capsules that get bumped into the chute count too! A light straight down inside the cabinet casts the claw's shadow, just like a real machine, and **👀 Side peek** (or dragging) lets you line it up from the side. 20-second timer, joystick and DROP button move on the 3D cabinet as you play.
+- **Try until you win:** every miss gives 🎟️ 1 and fills that machine's **🍀 Lucky Meter** (4–7 stars) — when it's full, the next try is a **⚡ SUPER GRIP** that holds on tight.
+- **Mystery capsules:** you never know what's inside — tap 3 times to twist it open, the halves fly apart, the paper wrapping bursts into confetti and the prize rises in a beam the colour of its rarity. Each machine hides one **🌟 golden capsule** (always Epic or better).
+- **8 machines:** 🌞 Sunny Scoop (2 coins, easiest) · 🐔 Cluck Claw (all chickens!) · 🍬 Candy Crane · 🐙 Ocean Grabber · 🎄 **Jingle Claw (NEW for Christmas)** · 🚀 Galaxy Grabber · 👑 Golden Claw (Rare+ only) · 🌈 Mega Rainbow (Epic+ only, best Cosmic odds). Odds are printed on every machine.
+- **7 rarities:** Common · Uncommon · Rare · Epic · Legendary · Mythic · Cosmic. **42 capsule prizes** (6 themes × one of every rarity) and **25 Prize Counter prizes** for tickets — including the NEW 🎄 Holly Jolly Snow Globe, 🛷 Santa's Sleigh and a Giant Chicken Plush.
+- **Every prize is a toy** in the Play Room (8 ways to play): rub plushies to pet them (hearts + happy squinty eyes), swipe to spin, tap to bounce, tap to glow, tap to play a song note by note, drag to shake snow globes, wind up hoppers, and press-and-hold faceless squishies.
+- **Coins:** start with 30; tap the wandering **🐔 chickens** (each lays an egg full of 1–3 coins, the golden hen 5), do the **🧽 Polish the Glass** job (rub smudges off a machine's glass for 30 s — 1 coin per spot, +3 for a clean window), and grab the **🎁 free coins** gift every 3 minutes. Tickets come from every win (more for rarer prizes, 1.5× for doubles) and every miss.
+- **📖 Prize Book** with 3D thumbnails, tabs per theme, and "Start over" (asks first, in-page).
+
+---
 ## 🐾 Emmy's Pet Pals
 
 A cozy backyard (same cel-shaded toon look as Pizza Plus) with a picket fence, a little cottage, a pond and the **💞 Love Nest** arch. **You walk around it** — joystick on touch screens, arrow keys / WASD, or tap the grass — and tap a pet to walk over and snuggle in close.
@@ -311,6 +326,8 @@ npm run preview  # preview the production build
 | `src/pet3d/catalog.js`, `models.js`, `yard.js`, `town.js`, `avatar.js`, `audio.js` | The 100 pets + 12 rarities, the pet builder (faces, fur patterns, ears, tails, wings, hats), the backyard / walking / walk / light-beam scenes, Pet Town + the five store interiors, your clay-chibi onesie avatar, pet voices & lullaby |
 | `src/toys.js` | Toy catalog, rarity tiers, and trade/offer/box logic |
 | `src/fidget3d.js` | Lazy-loaded Three.js scene — procedural 3D toy archetypes |
+| `clawmania.html` + `src/clawmania.js` | Clawmania — HUD, coins/tickets, station cards, claw controls, capsule reveals, Prize Counter, Prize Book, polishing job, save |
+| `src/claw3d/data.js`, `machine.js`, `clawview.js`, `hall.js`, `models.js`, `reveal.js`, `play.js`, `polish.js`, `thumbs.js`, `stage.js`, `audio.js` | The catalog (7 rarities, 8 machines, 67 prizes), the cabinet + capsule physics, playing a claw, the neon hall + chickens, procedural prize/capsule/chicken models, capsule opening, the Play Room, the glass-polishing job, 3D thumbnails, the shared renderer (bloom, shadows, adaptive quality) and sounds/music |
 | `mockups.html`, `mockup-a.html`, `mockup-b.html` | Early design mockups (kept for reference) |
 | `.github/workflows/deploy.yml` | Auto-builds & deploys to GitHub Pages on push to `main` |
 

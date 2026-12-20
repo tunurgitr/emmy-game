@@ -47,11 +47,17 @@ Notes that save time:
   `yard.me` is you — set `me.tx`/`me.tz` to walk somewhere; `yard.travel(id|'home')`, `yard.inside`, `yard.exitShop()`, `yard.shops`). A fresh
   profile opens the pick-your-first-pet welcome; seed `emmy.pets.save.v1` with `{"v":1,"started":true,...}` to skip it. The walk lasts 20 game-seconds,
   which is much longer in real time under headless SwiftShader — use generous timeouts.
+- `clawmania.html` exposes `window.__claw` (`state`, `mode`, `stage`, `hall`, `claw`, `reveal`, `play`, `polish`, `MACHINES`, `CATALOG`, `STATIONS`,
+  `openMachine(M)`, `startClaw`, `drop`, `goHall`, `nextReveal`, `openCounter`, `buyTicketPrize(id)`, `openBook`, `openPlay(prize)`, `startPolish`, `addCoins`, `addTickets`).
+  `claw.aimAt(capsule)` puts the claw right over one of `claw.caps`; `claw.st.phase` runs idle → move → open → down → close → up → carry → release → settle → idle;
+  `reveal.tap()` twists the capsule (3 taps opens it); `polish.cleanAll()`/`polish.finish()`. Set `state.luck[machineId]` ≥ the machine's `luck` for a guaranteed
+  SUPER GRIP. Seed `emmy.claw.save.v1` with `{"welcomed":true}` to skip the welcome card. Under headless SwiftShader the stage drops to its lowest quality and runs
+  ~3 fps, so one claw round takes a minute or two of real time — use generous timeouts.
 - `game.html` opens the character picker over everything on a fresh profile; click
   `.avatar-opt` first or later clicks get intercepted.
 - Seed or inspect progress through `localStorage` — every key is namespaced `emmy.*`
   (`emmy.fidget.save.v2`, `emmy.arcade.save.v2.<mode>`, `emmy.arcade.mode`,
-  `emmy.arcade.avatar`, `emmy.dumpling.save.v1`, `emmy.dumpling.avatar`, `emmy.dumpling.music`, `emmy.blindbag.save.v1`, `emmy.blindbag.avatar`, `emmy.blindbag.voices`, `emmy.blindbag.voicepref`, `emmy.blindbag.music`, `emmy.pizza.save.v1`, `emmy.pizza.avatar`, `emmy.pizza.music`, `emmy.pets.save.v1`, `emmy.pets.avatar`, `emmy.pets.music`, plus `emmy.muted` / `emmy.music` / `emmy.meterHidden` / `emmy.no3d`).
+  `emmy.arcade.avatar`, `emmy.dumpling.save.v1`, `emmy.dumpling.avatar`, `emmy.dumpling.music`, `emmy.blindbag.save.v1`, `emmy.blindbag.avatar`, `emmy.blindbag.voices`, `emmy.blindbag.voicepref`, `emmy.blindbag.music`, `emmy.pizza.save.v1`, `emmy.pizza.avatar`, `emmy.pizza.music`, `emmy.pets.save.v1`, `emmy.pets.avatar`, `emmy.pets.music`, `emmy.claw.save.v1`, `emmy.claw.music`, plus `emmy.muted` / `emmy.music` / `emmy.meterHidden` / `emmy.no3d`).
 - Kill the preview server when finished (`netstat -ano | grep :4173`, then `taskkill //F //PID <pid>`).
 
 ## Conventions
