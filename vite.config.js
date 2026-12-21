@@ -20,6 +20,7 @@ export default defineConfig({
         blindbags: resolve(__dirname, "blindbags.html"),
         pizza: resolve(__dirname, "pizza.html"),
         ponging: resolve(__dirname, "ponging.html"),
+        ants: resolve(__dirname, "ants.html"),
         pets: resolve(__dirname, "pets.html"),
         clawmania: resolve(__dirname, "clawmania.html"),
         cards: resolve(__dirname, "cards.html"),

@@ -60,6 +60,9 @@
     a.cards > * { position: relative; }
     a.claw { background: linear-gradient(160deg, #ff3fa4 0%, #3a1a7a 100%); }
     a.claw .play { color: #d0207f; }
+    a.ants { background: linear-gradient(160deg, #2e4d9e 0%, #8a6fe0 55%, #f4b52a 100%); }
+    a.ants .play { color: #2e4d9e; }
+    a.ants::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 25% 20%, rgba(255,217,74,.5), transparent 35%), radial-gradient(circle at 80% 75%, rgba(143,193,234,.4), transparent 40%); pointer-events: none; }
     a.claw::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 80% 15%, rgba(62,240,255,.45), transparent 40%), radial-gradient(circle at 15% 85%, rgba(255,210,63,.4), transparent 45%); pointer-events: none; }
     a.claw > * { position: relative; }
     .new { position: absolute; top: 14px; right: -34px; background: #ffd000; color: #6a4a00; font-weight: 900; font-size: 12px; padding: 4px 40px; transform: rotate(35deg); letter-spacing: 1px; }
@@ -130,6 +133,13 @@
       <div class="icon">🃏</div>
       <div class="title">Card Catastrophe</div>
       <div class="desc">Walk around a cozy 3D card shop run by Penny Pecks the chicken, rip open shiny foil packs and flip your cards one by one — 168 original cards in 6 sets (including THE ISLEE!) across 12 rarities, with holo cards that really shimmer. ✨</div>
+      <div class="play">▶ Play</div>
+    </a>
+    <a class="card ants" href="ants.html" id="playAnts">
+      <div class="new">NEW!</div>
+      <div class="icon">🐜</div>
+      <div class="title">Ants Eat Pixel Art</div>
+      <div class="desc">Send swarms of colored ants to munch Van Gogh masterpieces, one pixel at a time! Ants can only eat pixels they can reach from the edge — pick your colors in the right order, clear a path to the shades buried underneath, and don't fill all five spots with stuck colonies. 🖼️</div>
       <div class="play">▶ Play</div>
     </a>
     <a class="card ponging" href="ponging.html" id="playPonging">

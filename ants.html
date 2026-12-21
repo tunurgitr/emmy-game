@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+  <title>Emmy's Ants Eat Pixel Art</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&display=swap" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    :root { --ink: #4a2a1a; --muted: #8a6a55; --cream: #fff7ea; --gold: #ffd23f; --grass: #4dbb5a; --berry: #f2483a; --sky: #bfe8ff; }
+    html, body { height: 100%; overflow: hidden; background: #2c1e52; font-family: "Fredoka", system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+    button { font-family: inherit; }
+    #view { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    /* ---- top bar ---- */
+    #top { position: fixed; top: max(8px, env(safe-area-inset-top)); left: 10px; right: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; z-index: 5; pointer-events: none; }
+    #top > * { pointer-events: auto; }
+    .ghost { text-decoration: none; color: var(--ink); font-weight: 700; font-size: 14px; background: var(--cream); border: 3px solid var(--ink); cursor: pointer; padding: 5px 12px; border-radius: 999px; box-shadow: 0 3px 0 var(--ink); }
+    .ghost:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--ink); }
+    .ghost:disabled { opacity: .45; cursor: default; }
+    .title { font-weight: 700; font-size: 17px; color: #fff; text-shadow: 0 2px 0 rgba(0,0,0,.35); white-space: nowrap; }
+    .lvls { display: flex; align-items: center; gap: 6px; background: var(--cream); border: 3px solid var(--ink); border-radius: 999px; padding: 3px 6px; box-shadow: 0 3px 0 var(--ink); }
+    .lvls button { border: none; background: var(--gold); color: var(--ink); font-weight: 900; font-size: 15px; width: 28px; height: 28px; border-radius: 50%; cursor: pointer; box-shadow: 0 2px 0 rgba(74,42,26,.5); }
+    .lvls button:active { transform: translateY(2px); box-shadow: none; }
+    .lvls .lv { text-align: center; min-width: 150px; }
+    .lvls .lv b { display: block; font-size: 13px; }
+    .lvls .lv span { display: block; font-size: 10.5px; color: var(--muted); font-weight: 600; max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .prog { display: flex; align-items: center; gap: 8px; background: var(--cream); border: 3px solid var(--ink); border-radius: 999px; padding: 4px 12px; box-shadow: 0 3px 0 var(--ink); }
+    .prog .bar { width: 110px; height: 12px; border-radius: 999px; background: rgba(74,42,26,.15); overflow: hidden; }
+    .prog .bar i { display: block; height: 100%; width: 0%; border-radius: 999px; background: linear-gradient(90deg, #4dbb5a, #a4e05a); transition: width .3s; }
+    .prog b { font-size: 13px; white-space: nowrap; }
+    #top .right { margin-left: auto; display: flex; gap: 8px; }
+    /* ---- colony tray ---- */
+    #trayWrap { position: fixed; left: 0; right: 0; bottom: max(8px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 8px; z-index: 5; padding: 0 10px; }
+    #slots { display: flex; gap: 7px; }
+    .pip { width: 16px; height: 16px; border-radius: 50%; border: 3px solid var(--ink); background: rgba(255,255,255,.25); box-shadow: 0 2px 0 rgba(0,0,0,.3); }
+    .pip.on { box-shadow: 0 0 8px rgba(255,255,255,.5); }
+    #tray { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+    .chip { --cc: #999; display: flex; align-items: center; gap: 7px; background: var(--cream); border: 3px solid var(--ink); border-radius: 16px; padding: 7px 12px; cursor: pointer; box-shadow: 0 4px 0 var(--ink); transition: transform .08s; }
+    .chip:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+    .chip .dot { width: 18px; height: 18px; border-radius: 5px; background: var(--cc); border: 2.5px solid var(--ink); flex: none; }
+    .chip .nm { font-weight: 700; font-size: 13.5px; }
+    .chip .ct { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+    .chip .ct.ok { color: var(--grass); }
+    .chip .reach { font-size: 10.5px; font-weight: 700; color: #fff; background: var(--grass); border-radius: 999px; padding: 2px 7px; }
+    .chip.out { border-color: var(--cc); box-shadow: 0 4px 0 var(--cc), 0 0 14px var(--cc); }
+    .chip.done { opacity: .55; cursor: default; }
+    /* ---- toast + sheets ---- */
+    #toast { position: fixed; left: 50%; bottom: 130px; transform: translateX(-50%) scale(.7); background: var(--cream); border: 3px solid var(--ink); border-radius: 999px; padding: 8px 18px; font-weight: 700; font-size: 14.5px; box-shadow: 0 4px 0 var(--ink); opacity: 0; pointer-events: none; transition: all .25s cubic-bezier(.2,1.6,.4,1); z-index: 8; max-width: 92vw; text-align: center; }
+    #toast.show { opacity: 1; transform: translateX(-50%) scale(1); }
+    .sheet { position: fixed; inset: 0; background: rgba(44,30,82,.6); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; padding: 20px; z-index: 10; }
+    .sheet.show { display: flex; }
+    .sheet-box { background: var(--cream); border: 4px solid var(--ink); border-radius: 26px; padding: 26px; max-width: 430px; width: 100%; text-align: center; box-shadow: 0 8px 0 var(--ink), 0 24px 60px rgba(0,0,0,.4); animation: pop .35s cubic-bezier(.2,1.6,.4,1); }
+    @keyframes pop { from { transform: scale(.6); } }
+    .sheet-box h2 { font-size: 24px; margin-bottom: 8px; }
+    .sheet-box p { font-size: 14.5px; color: var(--muted); margin-bottom: 18px; line-height: 1.4; font-weight: 600; }
+    .sheet-box button { width: 100%; font-weight: 900; font-size: 16px; cursor: pointer; border: 3px solid var(--ink); border-radius: 16px; padding: 12px 18px; color: #fff; box-shadow: 0 4px 0 var(--ink); margin-bottom: 10px; }
+    .sheet-box button:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); }
+    .b-green { background: var(--grass); } .b-gold { background: #ffb000; color: var(--ink) !important; } .b-white { background: #fff; color: var(--ink) !important; }
+  </style>
+  <script type="module" src="/src/nozoom.js"></script>
+</head>
+<body>
+  <canvas id="view"></canvas>
+
+  <div id="top">
+    <a class="ghost" href="index.html">🏠</a>
+    <div class="title">🐜 Ants Eat Pixel Art</div>
+    <div class="lvls">
+      <button id="prevLv" title="Previous picture">◀</button>
+      <div class="lv"><b id="lvName">…</b><span id="lvBlurb"></span></div>
+      <button id="nextLv" title="Next picture">▶</button>
+    </div>
+    <div class="prog"><b id="progPill">🍽️ 0/0</b><div class="bar"><i id="progFill"></i></div></div>
+    <div class="right">
+      <button class="ghost" id="undoBtn" title="Rewind the last ant drop (U)">↩️ Undo</button>
+      <button class="ghost" id="resetBtn" title="Start this picture over (R)">🔄 Restart</button>
+      <button class="ghost" id="mute" title="Sound on/off">🔊</button>
+    </div>
+  </div>
+
+  <div id="trayWrap">
+    <div id="slots"></div>
+    <div id="tray"></div>
+  </div>
+
+  <div id="toast"></div>
+
+  <div class="sheet" id="winSheet">
+    <div class="sheet-box">
+      <h2 id="winTitle">You did it! 🎉</h2>
+      <p id="winBlurb"></p>
+      <button class="b-green" id="nextBtn">▶ Next picture</button>
+      <button class="b-gold" id="replayBtn">🔄 Eat it again</button>
+      <button class="b-white" id="homeBtn">🏠 Home</button>
+    </div>
+  </div>
+
+  <div class="sheet" id="loseSheet">
+    <div class="sheet-box">
+      <h2>😴 The ants are stuck!</h2>
+      <p>All five colonies are waiting for pixels they can't reach. Try a different order — clear a path first! You can rewind your last drop or start fresh.</p>
+      <button class="b-green" id="loseUndo">↩️ Undo my last drop</button>
+      <button class="b-gold" id="loseReset">🔄 Start this picture over</button>
+    </div>
+  </div>
+
+  <script type="module" src="/src/ants.js"></script>
+</body>
+</html>
