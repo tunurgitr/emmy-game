@@ -86,8 +86,8 @@ export function tickHolo(t) { for (let i = holoMats.length - 1; i >= 0; i--) { c
 const edgeMat = new THREE.MeshStandardMaterial({ color: "#f4f0e8", roughness: 0.6 });
 export function makeCard(id) {
   const c = cardById[id], group = new THREE.Group(), R = RARITIES[c.r];
-  const edge = new THREE.Mesh(GEO.edge, c.r >= 7 ? new THREE.MeshStandardMaterial({ color: "#e0b030", metalness: 1, roughness: 0.25 }) : edgeMat); group.add(edge);
-  const front = new THREE.Mesh(GEO.face, new THREE.MeshPhysicalMaterial({ map: faceTex(id), roughness: 0.55, metalness: c.r >= 7 ? 0.25 : 0, clearcoat: 0.3, clearcoatRoughness: 0.3, envMapIntensity: 0.3 }));
+  const edge = new THREE.Mesh(GEO.edge, c.r === 7 ? new THREE.MeshStandardMaterial({ color: "#e0b030", metalness: 1, roughness: 0.25 }) : c.r >= 8 ? new THREE.MeshStandardMaterial({ color: R.color, metalness: 0.8, roughness: 0.2 }) : edgeMat); group.add(edge);
+  const front = new THREE.Mesh(GEO.face, new THREE.MeshPhysicalMaterial({ map: faceTex(id), roughness: 0.55, metalness: c.r === 7 ? 0.25 : c.r >= 8 ? 0.12 : 0, clearcoat: 0.3, clearcoatRoughness: 0.3, envMapIntensity: 0.3 }));
   front.position.z = 0.0035; group.add(front);
   const back = new THREE.Mesh(GEO.face, new THREE.MeshPhysicalMaterial({ map: backTexture(), roughness: 0.55, clearcoat: 0.3, clearcoatRoughness: 0.3, envMapIntensity: 0.3 }));
   back.rotation.y = Math.PI; back.position.z = -0.0035; group.add(back);

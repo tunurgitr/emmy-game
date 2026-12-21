@@ -1,10 +1,11 @@
 // ==========================================================================
-//  Card Catastrophe — the cards. 6 ORIGINAL sets (24 cards each = 144),
-//  8 rarities, honest per-card odds printed on every pack, and the roll.
+//  Card Catastrophe — the cards. 6 ORIGINAL sets (28 cards each = 168),
+//  12 rarities, honest per-card odds printed on every pack, and the roll.
 //
 //  Every set has the same shape: 7 Common · 5 Uncommon · 4 Rare · 3 Holo Rare
-//  · 2 Epic · 1 Legendary · 1 Mythic · 1 Golden Secret. The big ones are
-//  HARD to get on purpose (a Golden Secret is 0.03–0.05% per card).
+//  · 2 Epic · 1 Legendary · 1 Mythic · 1 Golden Secret · 1 Diamond · 1 Rainbow
+//  Secret · 1 Galaxy Secret · 1 Crystal Crown. The big ones are HARD to get on
+//  purpose (a Crystal Crown is about 1 card in 100,000!).
 // ==========================================================================
 
 export const RARITIES = [
@@ -16,22 +17,28 @@ export const RARITIES = [
   { id: "legendary", name: "Legendary", color: "#f07a12", frame: ["#ffd79a", "#e0650a"], icon: "♛", sell: 40, holo: 0.46, cls: "pinkshine" },
   { id: "mythic", name: "Mythic", color: "#e0287f", frame: ["#ffc2e2", "#c81c70"], icon: "❂", sell: 100, holo: 0.46, cls: "rainbow" },
   { id: "secret", name: "Golden Secret", color: "#d89a00", frame: ["#fff0a8", "#c88a00"], icon: "♔", sell: 250, holo: 0.5, gold: 1, cls: "goldshine" },
+  { id: "diamond", name: "Diamond", color: "#4fb8e8", frame: ["#f2fbff", "#7fd0f0"], icon: "◈", sell: 500, holo: 0.55, cls: "diamondshine" },
+  { id: "rainbowsecret", name: "Rainbow Secret", color: "#ff5d8f", frame: ["#ffe0ee", "#ff5d8f"], icon: "✺", sell: 900, holo: 0.6, cls: "rainbow" },
+  { id: "galaxy", name: "Galaxy Secret", color: "#5a3ad8", frame: ["#b8a8ff", "#1c1050"], icon: "✵", sell: 1500, holo: 0.6, cls: "galaxyshine" },
+  { id: "crown", name: "Crystal Crown", color: "#e04fd0", frame: ["#fff0fc", "#e88ae0"], icon: "♚", sell: 3000, holo: 0.65, gold: 0.35, cls: "crownshine" },
 ];
+export const TOP = RARITIES.length - 1;
 export const HOLO_FROM = 3; // Holo Rare and up shimmer
 
 // per-card odds (percent) — three tiers; pricier packs are a little luckier
 const ODDS = {
-  basic: [58, 25, 10.5, 4.5, 1.4, 0.45, 0.12, 0.03],
-  plus: [54, 26, 12, 5.5, 1.8, 0.55, 0.12, 0.03],
-  deluxe: [50, 27, 13.5, 6.5, 2.2, 0.6, 0.15, 0.05],
+  basic: [58, 25, 10.5, 4.5, 1.4, 0.45, 0.1, 0.03, 0.012, 0.005, 0.002, 0.001],
+  plus: [54, 26, 12, 5.5, 1.8, 0.55, 0.1, 0.03, 0.012, 0.005, 0.002, 0.001],
+  deluxe: [50, 27, 13.5, 6.5, 2.2, 0.6, 0.12, 0.05, 0.016, 0.008, 0.004, 0.002],
 };
 export const PACK_SIZE = 5, PITY = 10; // a Holo Rare or better is promised at least every 10 packs
 
 // --------------------------------------------------------------------------
 //  The sets. Each card: "Name|emoji|little story". Order = rarity order
-//  (7 C, 5 U, 4 R, 3 H, 2 E, 1 L, 1 M, 1 S).
+//  (7 C, 5 U, 4 R, 3 H, 2 E, 1 L, 1 M, 1 S), then the 4 newest top rarities
+//  (added at the END so everybody's old cards keep their numbers).
 // --------------------------------------------------------------------------
-const SHAPE = [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 7];
+const SHAPE = [0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 4, 4, 5, 6, 7, 8, 9, 10, 11];
 const SETS = [
   {
     id: "islee", name: "THE ISLEE", emoji: "🏝️", price: 15, odds: "plus", isNew: false, star: true,
@@ -50,6 +57,10 @@ const SETS = [
       "The Islee Guardian|🦚|Its feathers hold every color of the sea.",
       "Mist Whale of the Islee|🐋|Swims through the clouds above the island.",
       "THE GOLDEN ISLEE|🏝️|The whole island, glowing gold. Almost nobody has seen it!",
+      "Diamond Tide|💎|A wave that froze into sparkling diamond.",
+      "Rainbow Waterfall|🌈|Pours seven colors into the lagoon.",
+      "Starry Islee Night|🌌|The island floats among the stars.",
+      "CRYSTAL CROWN OF THE ISLEE|👑|Only the luckiest explorer ever finds it.",
     ],
   },
   {
@@ -69,6 +80,10 @@ const SETS = [
       "Grand Hen Henrietta|🐔|The biggest, fluffiest hen in the world.",
       "Rainbow Wonder Chick|🐣|Hatched from a rainbow egg.",
       "THE GOLDEN ROOSTER|🐓|Its crow makes the sun come up golden.",
+      "Diamond Egg|💎|The shiniest egg a hen ever laid.",
+      "Rainbow Rooster|🐓|Every feather is a different color.",
+      "Space Chicken|🐔|The first chicken to visit the moon. Bawk!",
+      "CRYSTAL CROWN HEN|👑|The queen of all the chickens.",
     ],
   },
   {
@@ -88,6 +103,10 @@ const SETS = [
       "Queen of Sweets|👸|Shares every treat in the kingdom.",
       "Galaxy Gumball|🔮|A gumball with the stars inside.",
       "THE GOLDEN CUPCAKE|🧁|The sweetest treat in the universe.",
+      "Diamond Rock Candy|💎|Too pretty to eat… almost!",
+      "Rainbow Sprinkle Cake|🌈|Sprinkles in every color there is.",
+      "Galaxy Gumball|🌌|Tastes like stardust and blueberries.",
+      "CRYSTAL CANDY CROWN|👑|Made of sugar that sparkles forever.",
     ],
   },
   {
@@ -107,6 +126,10 @@ const SETS = [
       "Captain Nova|👩‍🚀|The kindest captain in space.",
       "The Big Dipper Bear|🐻|Made of seven shining stars.",
       "THE GOLDEN SUN CROWN|🌞|A crown as bright as a star.",
+      "Diamond Comet|☄️|Leaves a trail of glitter across the sky.",
+      "Rainbow Nebula|🌈|A cloud of colors where stars are born.",
+      "The Whole Galaxy|🌌|Billions of stars, all on one card!",
+      "CRYSTAL STAR CROWN|👑|Worn by the brightest star of all.",
     ],
   },
   {
@@ -126,6 +149,10 @@ const SETS = [
       "The Wizard of Wishes|🧙|Knows every spell for happiness.",
       "Moon Unicorn|🦄|Gallops across the night sky.",
       "THE GOLDEN DREAM CROWN|👑|Whoever holds it has the best dreams ever.",
+      "Diamond Pegasus|💎|Its wings sparkle like morning frost.",
+      "Rainbow Unicorn|🦄|Gallops over rainbows every night.",
+      "Galaxy Dreamer|🌌|Dreams so big they fill the sky.",
+      "CRYSTAL DREAM CROWN|👑|Makes every wish feel possible.",
     ],
   },
   {
@@ -145,6 +172,10 @@ const SETS = [
       "Jolly Santa|🎅|HO HO HO! Merry Christmas!",
       "Holly Jolly Chicken|🐔|The most festive chicken in the world.",
       "THE GOLDEN STAR TOPPER|⭐|Sits on top of the biggest tree of all.",
+      "Diamond Snowflake|❄️|No two are the same… and this one is perfect.",
+      "Rainbow Lights|🌈|The merriest lights in the whole town.",
+      "Northern Lights Sleigh|🌌|Flies through the glowing night sky.",
+      "CRYSTAL CHRISTMAS CROWN|👑|Makes everyone feel cozy and loved.",
     ],
   },
 ];
@@ -187,6 +218,6 @@ export function rollPack(packId, { pity = false, rnd = Math.random } = {}) {
   rs.sort((a, b) => a - b); // save the best for last!
   return rs.map((r) => { const ids = pool(r); return ids[Math.floor(rnd() * ids.length)]; });
 }
-export const fmtPct = (p) => (p >= 1 ? `${+p.toFixed(1)}%` : `${+p.toFixed(2)}%`);
+export const fmtPct = (p) => (p >= 1 ? `${+p.toFixed(1)}%` : p >= 0.01 ? `${+p.toFixed(2)}%` : `${+p.toFixed(3)}%`);
 // chance of at least one card of this rarity (or better) in a pack — nice for the odds sheet
-export const packChance = (P, r) => { let q = 0; for (let i = r; i < 8; i++) q += P.oddsPct[i] / 100; return 1 - Math.pow(1 - q, PACK_SIZE); };
+export const packChance = (P, r) => { let q = 0; for (let i = r; i < RARITIES.length; i++) q += P.oddsPct[i] / 100; return 1 - Math.pow(1 - q, PACK_SIZE); };

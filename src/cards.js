@@ -159,11 +159,12 @@ function openPack(id, { ids = null } = {}) {
   return ids;
 }
 function prompt(t) { const p = $("oPrompt"); p.textContent = t; p.style.display = t ? "block" : "none"; }
-const BIG = { 4: ["EPIC!", "#a985ff"], 5: ["LEGENDARY!!", "#ff9a3c"], 6: ["✨ MYTHIC!!! ✨", "#ff5fae"], 7: ["🌟 GOLDEN SECRET 🌟", "#ffd25f"] };
+const BIG = { 4: ["EPIC!", "#a985ff"], 5: ["LEGENDARY!!", "#ff9a3c"], 6: ["✨ MYTHIC!!! ✨", "#ff5fae"], 7: ["🌟 GOLDEN SECRET 🌟", "#ffd25f"], 8: ["💎 DIAMOND!!! 💎", "#7fd0f0"], 9: ["🌈 RAINBOW SECRET 🌈", "#ff5d8f"], 10: ["🌌 GALAXY SECRET 🌌", "#8a6bff"], 11: ["👑 CRYSTAL CROWN 👑", "#ff9ae8"] };
+const BIG_CONF = { 7: ["#ffd25f", "#fff3a8", "#ffb000", "#ffffff"], 8: ["#ffffff", "#c9fbff", "#7fd0f0", "#e8f8ff"], 10: ["#5a3ad8", "#8a6bff", "#1c4aa8", "#ffffff", "#ffd25f"], 11: ["#ffd1f4", "#ffffff", "#e88ae0", "#fff3a8", "#c9fbff"] };
 function onReveal(i, id, isNew, r) {
   const c = cardById[id], R = RARITIES[r], P = packById[c.set];
   SFX.reveal(Math.min(10, r + (r >= 5 ? 2 : 0))); if (r >= 5) setTimeout(() => SFX.gotIt(), 400); if (r >= 3 && r < 5) SFX.sparkle();
-  if (BIG[r]) { banner(`${BIG[r][0]}<small>${c.name}</small>`, BIG[r][1], r >= 6 ? 2600 : 1900); confetti(r >= 6 ? 260 : r >= 5 ? 180 : 90, r >= 7 ? ["#ffd25f", "#fff3a8", "#ffb000", "#ffffff"] : undefined); }
+  if (BIG[r]) { banner(`${BIG[r][0]}<small>${c.name}</small>`, BIG[r][1], r >= 8 ? 3200 : r >= 6 ? 2600 : 1900); confetti(r >= 8 ? 360 : r >= 6 ? 260 : r >= 5 ? 180 : 90, BIG_CONF[r]); }
   if (!state.firstR[r] && r >= 2) { state.firstR[r] = 1; save(); setTimeout(() => toast(`Your very first ${R.name}! ${R.icon}`), BIG[r] ? 1900 : 300); }
   const el = $("oCard"); el.style.setProperty("--rc", R.color);
   el.innerHTML = `${isNew ? '<div class="newb">NEW! ✨</div>' : ""}${rchip(r)}<h2>${c.e} ${c.name}</h2><div class="blurb">${P.emoji} ${P.name} · #${String(c.no).padStart(2, "0")}/${SET_SIZE} · You have ×${state.owned[id]}</div><div class="tapnext">${i < 4 ? "Tap to keep going 👆" : "Tap to see your whole pull! 👆"}</div>`;
@@ -260,7 +261,7 @@ async function boot() {
     open: (S) => { const b = $("stGo"); if (S.kind === "binder") openBinder(); else if (S.kind === "sort") startSort(); else if (b && !b.disabled) b.click(); },
     egg: (n, at) => { addCoins(n, at); toast(n >= 4 ? `The golden hen laid a golden egg! +${n} 🪙` : `Bawk! The chicken found ${n} 🪙 for you!`); },
     chickenBusy: () => toast("This chicken is taking a little rest. Try another one! 🐔", 1800),
-    showcase: () => { SFX.sparkle(); toast("THE GOLDEN ISLEE — the rarest card in the shop! Can you find one? 🏝️✨", 3200); },
+    showcase: () => { SFX.sparkle(); toast("THE GOLDEN ISLEE — one of the rarest cards in the shop! Can you find one? 🏝️✨", 3200); },
     walk: () => { if (!hintGone) { hintGone = true; $("shopHint").style.opacity = 0; } },
   });
   opener = createOpener(stage, { prompt, reveal: onReveal, done: onDone, hideCard: () => $("oCard").classList.remove("show"), inspect: (id) => inspectCard(id, "open") });

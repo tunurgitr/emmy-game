@@ -21,7 +21,7 @@ export function createInspect(stage) {
   function show(id) {
     if (C) { scene.remove(C.group); C.dispose(); }
     C = makeCard(id); scene.add(C.group); const r = C.card.r, R = RARITIES[r];
-    rim.color.set(R.color); rim.intensity = r >= 3 ? 0.8 : 0; rays.material.color.set(r >= 7 ? "#ffd23f" : R.color); rays.material.opacity = r >= 4 ? 0.28 : r >= 2 ? 0.12 : 0;
+    rim.color.set(R.color); rim.intensity = r >= 3 ? 0.8 : 0; rays.material.color.set(r === 7 ? "#ffd23f" : R.color); rays.material.opacity = r >= 4 ? 0.28 : r >= 2 ? 0.12 : 0;
     yaw = -0.6; yawT = 0; spin = 0; C.group.position.set(0, 0, 0);
   }
   const fit = () => { const vh = 2 * 3.4 * Math.tan(THREE.MathUtils.degToRad(20)), vw = vh * camera.aspect; return Math.min(1.9, (vw * 0.8) / CARD_W, (vh * 0.62) / CARD_H); };

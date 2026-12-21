@@ -114,7 +114,7 @@ export function createOpener(stage, ev = {}) {
       if (ph === "show") {
         const breathe = 1 + Math.sin(S.t * 2.2) * 0.012; c.group.scale.setScalar(damp(c.group.scale.x, lay.sc * (r >= 5 ? 1.06 : 1) * breathe, 6, dt));
         c.group.position.lerp(V(0, lay.cy, 0.1), Math.min(1, dt * 6)); c.group.rotation.set(-tiltY * 0.35 + Math.sin(t * 0.9) * 0.05, tiltX * 0.5 + Math.sin(t * 0.7) * 0.12, 0);
-        if (r >= 5 && Math.random() < dt * 6) sparks.burst(V((Math.random() - 0.5) * 2, lay.cy + 1.2, 0.3), r >= 7 ? "#ffd23f" : R.color, 2, { speed: 0.2, up: -0.3, life: 2, g: -0.2 });
+        if (r >= 5 && Math.random() < dt * 6) sparks.burst(V((Math.random() - 0.5) * 2, lay.cy + 1.2, 0.3), r === 7 ? "#ffd23f" : R.color, 2, { speed: 0.2, up: -0.3, life: 2, g: -0.2 });
       }
     }
     // revealed cards wait in a little pile in the corner
@@ -127,8 +127,8 @@ export function createOpener(stage, ev = {}) {
   function celebrate(c) {
     const r = c.card.r, R = RARITIES[r], lay = L(), at = V(0, lay.cy, 0.3);
     sparks.burst(at, R.color, [10, 18, 30, 50, 70, 100, 140, 160][r], { speed: 1 + r * 0.25, up: 0.4 });
-    if (r >= 7) sparks.burst(at, "#fff2a0", 80, { speed: 2.4, up: 0.8, life: 1.6 });
-    rayTarget = [0, 0, 0.14, 0.24, 0.32, 0.4, 0.45, 0.45][r]; rays.material.color.set(r >= 7 ? "#ffd23f" : R.color); rimColor.set(R.color); rimTarget = r >= 3 ? 0.6 + (r - 3) * 0.2 : 0;
+    if (r >= 7) sparks.burst(at, r === 7 ? "#fff2a0" : R.color, 80 + (r - 7) * 30, { speed: 2.4, up: 0.8, life: 1.6 }); if (r >= 8) sparks.burst(at, "#ffffff", 60, { speed: 3, up: 1.2, life: 2 });
+    rayTarget = [0, 0, 0.14, 0.24, 0.32, 0.4, 0.45, 0.45, 0.5, 0.55, 0.6, 0.65][r] ?? 0.6; rays.material.color.set(r === 7 ? "#ffd23f" : R.color); rimColor.set(R.color); rimTarget = r >= 3 ? 0.6 + (r - 3) * 0.2 : 0;
     if (r >= 5) shake = 1;
     ev.reveal && ev.reveal(S.i, c.card.id, S.isNew[S.i], r);
   }

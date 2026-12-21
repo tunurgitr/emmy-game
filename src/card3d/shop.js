@@ -14,11 +14,11 @@ import { makeChicken } from "../claw3d/models.js";
 import { makeAvatar, DEFAULT_LOOK } from "../pet3d/avatar.js";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { makePack, makeCard, packTex, tickHolo } from "./meshes.js";
-import { PACKS } from "./data.js";
+import { PACKS, RARITIES } from "./data.js";
 import { SFX } from "./audio.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const HX = 5.5, HZ = 4.5, HY = 4.0, ME_R = 0.3;
+const HX = 7.0, HZ = 5.7, HY = 4.2, ME_R = 0.3; // a roomy shop with lots of space to walk around
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 function mesh(geo, mat, x = 0, y = 0, z = 0, p = null) { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (p) p.add(m); return m; }
 const box = (w, h, d, mat, x, y, z, p, r = 0.015) => mesh(new RoundedBoxGeometry(w, h, d, 2, Math.min(r, w / 2.1, h / 2.1, d / 2.1)), mat, x, y, z, p);
@@ -80,20 +80,20 @@ export function createShop(stage, ev = {}) {
     const rail = box(w, 0.06, 0.1, M.oak, x, 0.97, z, scene, 0.01); rail.rotation.y = ry; rail.position.add(V(Math.sin(ry) * 0.05, 0, Math.cos(ry) * 0.05));
     const crown = box(w, 0.12, 0.12, M.oak, x, HY - 0.06, z, scene, 0.01); crown.rotation.y = ry; crown.position.add(V(Math.sin(ry) * 0.06, 0, Math.cos(ry) * 0.06)); }
   const ceil = plane(HX * 2, HZ * 2, new THREE.MeshStandardMaterial({ color: "#3a2a1e", roughness: 0.9 }), 0, HY, 0, scene); ceil.rotation.x = Math.PI / 2;
-  for (let i = -2; i <= 2; i++) box(0.22, 0.16, HZ * 2, M.dark, i * 2.4, HY - 0.08, 0, scene, 0.01);
-  const rug = plane(4.4, 3.3, new THREE.MeshStandardMaterial({ map: rugTex(), roughness: 0.95 }), 0, 0.006, 0.6, scene); rug.rotation.x = -Math.PI / 2; rug.receiveShadow = true;
+  for (let i = -2; i <= 2; i++) box(0.22, 0.16, HZ * 2, M.dark, i * 2.9, HY - 0.08, 0, scene, 0.01);
+  const rug = plane(5.8, 4.4, new THREE.MeshStandardMaterial({ map: rugTex(), roughness: 0.95 }), 0, 0.006, 0.6, scene); rug.rotation.x = -Math.PI / 2; rug.receiveShadow = true;
 
   // ---- lights: warm and cozy, with real contrast (not washed out!)
-  scene.add(new THREE.HemisphereLight("#ffe3c0", "#2a1a10", 0.55));
+  scene.add(new THREE.HemisphereLight("#ffe3c0", "#2a1a10", 0.62));
   const sun = new THREE.DirectionalLight("#ffe0b0", 1.25); sun.position.set(2.5, 7, 3.5); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024);
-  Object.assign(sun.shadow.camera, { left: -6.5, right: 6.5, top: 6, bottom: -6, near: 1, far: 18 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02; scene.add(sun);
+  Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 7.5, bottom: -7.5, near: 1, far: 20 }); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.02; scene.add(sun);
   const lampMat = new THREE.MeshStandardMaterial({ color: "#1f4a3a", metalness: 0.6, roughness: 0.35, side: THREE.DoubleSide }), bulbMat = MAT.glow("#ffd8a0", 2.2);
-  for (const [x, z] of [[-2.6, -0.4], [2.6, -0.4], [0, -2.4], [0, 2.4]]) {
+  for (const [x, z] of [[-3.4, -0.4], [3.4, -0.4], [0, -3.0], [0, 3.1]]) {
     cyl(0.008, 0.008, 0.4, MAT.ink(), x, HY - 0.2, z, scene, 6); cyl(0.06, 0.26, 0.22, lampMat, x, HY - 0.48, z, scene, 28); mesh(new THREE.SphereGeometry(0.07, 16, 12), bulbMat, x, HY - 0.56, z, scene);
-    const L = new THREE.PointLight("#ffc98a", 7, 8.5, 1.6); L.position.set(x, HY - 0.7, z); scene.add(L);
+    const L = new THREE.PointLight("#ffc98a", 8, 10.5, 1.6); L.position.set(x, HY - 0.7, z); scene.add(L);
   }
   // Christmas lights along the top of the walls
-  { const cols = ["#ff4d5e", "#ffd23f", "#4dd07a", "#4da6ff", "#ff7ad9"], n = 120, inst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: "#ffffff" }), n); let k = 0; const m4 = new THREE.Matrix4();
+  { const cols = ["#ff4d5e", "#ffd23f", "#4dd07a", "#4da6ff", "#ff7ad9"], n = 160, inst = new THREE.InstancedMesh(new THREE.SphereGeometry(0.035, 8, 6), new THREE.MeshBasicMaterial({ color: "#ffffff" }), n); let k = 0; const m4 = new THREE.Matrix4();
     for (let i = 0; i < n; i++) { const t = i / n, per = (HX + HZ) * 4, d = t * per; let x, z; if (d < HX * 2) { x = -HX + d; z = -HZ + 0.08; } else if (d < HX * 2 + HZ * 2) { x = HX - 0.08; z = -HZ + (d - HX * 2); } else if (d < HX * 4 + HZ * 2) { x = HX - (d - HX * 2 - HZ * 2); z = HZ - 0.08; } else { x = -HX + 0.08; z = HZ - (d - HX * 4 - HZ * 2); }
       m4.makeTranslation(x, HY - 0.22 - Math.abs(Math.sin(i * 0.9)) * 0.1, z); inst.setMatrixAt(k, m4); inst.setColorAt(k, new THREE.Color(cols[i % cols.length])); k++; }
     scene.add(inst); }
@@ -104,7 +104,7 @@ export function createShop(stage, ev = {}) {
   const station = (s) => { stations.push(s); return s; };
 
   // ---- the six pack stands (three per side wall)
-  const STAND_Z = [-2.3, -0.1, 2.1], heroes = [];
+  const STAND_Z = [-2.9, -0.1, 2.7], heroes = [];
   PACKS.forEach((P, i) => {
     const left = i < 3, z0 = STAND_Z[i % 3], g = new THREE.Group(); g.position.set(left ? -HX : HX, 0, z0); g.rotation.y = left ? Math.PI / 2 : -Math.PI / 2; scene.add(g);
     // back board in the set's colors + wooden shelves full of packs
@@ -132,7 +132,7 @@ export function createShop(stage, ev = {}) {
 
   // ---- the glass counter, the till, Penny Pecks the shopkeeper hen, and the back shelves
   {
-    const g = new THREE.Group(); g.position.set(0, 0, -3.25); scene.add(g);
+    const g = new THREE.Group(); g.position.set(0, 0, -HZ + 1.25); scene.add(g);
     const body = box(4.4, 0.55, 0.78, M.dark, 0, 0.275, 0, g, 0.02); body.castShadow = body.receiveShadow = true;
     box(4.46, 0.04, 0.84, M.oak, 0, 0.56, 0, g, 0.01);
     for (const x of [-2.18, 2.18]) box(0.05, 0.38, 0.76, M.trim, x, 0.76, 0, g, 0.01);
@@ -154,9 +154,9 @@ export function createShop(stage, ev = {}) {
     for (const y of [1.0, 1.65]) { box(4.5, 0.04, 0.4, M.oak, 0, y, -0.85, g, 0.01); PACKS.forEach((P, k) => { const bx = box(0.62, 0.42, 0.3, new THREE.MeshStandardMaterial({ map: packTex(P.id), roughness: 0.4, metalness: 0.2 }), -1.9 + k * 0.76, y + 0.23, -0.88, g, 0.015); bx.rotation.y = (Math.random() - 0.5) * 0.12; bx.castShadow = true; }); }
     const big = plane(3.6, 0.72, new THREE.MeshStandardMaterial({ map: signTex("CARD CATASTROPHE", { emoji: "🐱", glow: "#ff7ad9", font: 128, bg: "#1c1410", w: 1280, h: 256 }), roughness: 0.5, emissive: "#ffffff", emissiveIntensity: 0.5 }), 0, 2.85, -1.18, g); big.material.emissiveMap = big.material.map;
     box(3.7, 0.8, 0.05, M.trim, 0, 2.85, -1.22, g, 0.01);
-    solid(-2.35, 2.35, -HZ, -2.8);
+    solid(-2.35, 2.35, -HZ, -HZ + 1.7);
     var pennyRef = penny, bellRef = bell;
-    g.userData.station = station({ id: "counter", kind: "counter", x: 0.85, z: -2.2, face: Math.PI, obj: g }); tapTargets.push(g);
+    g.userData.station = station({ id: "counter", kind: "counter", x: 0.85, z: -HZ + 2.3, face: Math.PI, obj: g }); tapTargets.push(g);
   }
 
   // ---- the Golden Islee in a glass case (the shop's chase card!)
@@ -172,7 +172,7 @@ export function createShop(stage, ev = {}) {
 
   // ---- the binder nook (comfy chair + reading table with a giant binder)
   {
-    const g = new THREE.Group(); g.position.set(-3.6, 0, 3.75); scene.add(g); const velvet = MAT.plush("#8a1f3a");
+    const g = new THREE.Group(); g.position.set(-HX + 1.9, 0, HZ - 0.75); scene.add(g); const velvet = MAT.plush("#8a1f3a");
     const chair = new THREE.Group(); chair.position.set(-0.55, 0, 0.1); chair.rotation.y = 0.5; g.add(chair);
     box(0.8, 0.42, 0.75, velvet, 0, 0.3, 0, chair, 0.08); box(0.8, 0.7, 0.2, velvet, 0, 0.75, -0.3, chair, 0.08); for (const s of [-1, 1]) box(0.16, 0.55, 0.75, velvet, s * 0.42, 0.42, 0, chair, 0.07);
     for (const [x, z] of [[-0.33, -0.3], [0.33, -0.3], [-0.33, 0.3], [0.33, 0.3]]) cyl(0.03, 0.025, 0.1, M.dark, x, 0.05, z, chair, 8);
@@ -183,14 +183,14 @@ export function createShop(stage, ev = {}) {
     // a little lamp
     cyl(0.015, 0.015, 0.45, MAT.metal("#c89a3a"), 0.8, 0.92, -0.2, g, 8); cyl(0.07, 0.15, 0.16, MAT.glow("#ffd9a0", 0.6), 0.8, 1.17, -0.2, g, 20);
     g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
-    solid(-4.75, -2.6, 3.2, HZ);
-    g.userData.station = station({ id: "binder", kind: "binder", x: -3.05, z: 2.65, face: -0.46, obj: g }); tapTargets.push(g);
+    solid(-HX + 0.75, -HX + 2.9, HZ - 1.3, HZ);
+    g.userData.station = station({ id: "binder", kind: "binder", x: -HX + 2.45, z: HZ - 1.85, face: -0.46, obj: g }); tapTargets.push(g);
   }
 
   // ---- the card sorting job table
   let sortCards;
   {
-    const g = new THREE.Group(); g.position.set(3.5, 0, 3.75); scene.add(g);
+    const g = new THREE.Group(); g.position.set(HX - 2.0, 0, HZ - 0.75); scene.add(g);
     box(1.8, 0.05, 0.8, M.oak, 0, 0.76, 0, g, 0.01); for (const [x, z] of [[-0.8, -0.32], [0.8, -0.32], [-0.8, 0.32], [0.8, 0.32]]) box(0.06, 0.74, 0.06, M.dark, x, 0.37, z, g, 0.01);
     const binCols = ["#ff6b6b", "#4dabf7", "#69db7c", "#ffd43b", "#b197fc"]; binCols.forEach((c, i) => { const b = box(0.28, 0.14, 0.3, MAT.plastic(c), -0.62 + i * 0.31, 0.86, 0.12, g, 0.02); b.castShadow = true; });
     sortCards = new THREE.Group(); g.add(sortCards);
@@ -200,13 +200,13 @@ export function createShop(stage, ev = {}) {
     const sign = plane(1.4, 0.7, new THREE.MeshStandardMaterial({ map: paperTex(512, 256, (c, w, h) => { c.fillStyle = "#fff6e0"; c.fillRect(0, 0, w, h); c.strokeStyle = "#ff7a3d"; c.lineWidth = 14; c.strokeRect(7, 7, w - 14, h - 14); c.fillStyle = "#2a1a10"; c.textAlign = "center"; c.font = FONT(56); c.fillText("HELP WANTED!", w / 2, 78); c.font = FONT(36, 600); c.fillText("Sort cards into boxes", w / 2, 140); c.fillText("and earn 🪙 coins!", w / 2, 192); }), roughness: 0.7, emissive: "#ffffff", emissiveIntensity: 0.12 }), 0, 1.75, 0.68, g);
     sign.rotation.y = Math.PI; sign.material.emissiveMap = sign.material.map;
     g.traverse((m) => { if (m.isMesh) m.castShadow = true; });
-    solid(2.5, 4.5, 3.25, HZ);
-    g.userData.station = station({ id: "sort", kind: "sort", x: 3.5, z: 2.65, face: 0, obj: g }); tapTargets.push(g);
+    solid(HX - 3.0, HX - 1.0, HZ - 1.25, HZ);
+    g.userData.station = station({ id: "sort", kind: "sort", x: HX - 2.0, z: HZ - 1.85, face: 0, obj: g }); tapTargets.push(g);
   }
 
   // ---- the Christmas tree + the chickens' cozy nest box
   {
-    const g = new THREE.Group(); g.position.set(-4.3, 0, -3.85); scene.add(g); const needle = new THREE.MeshStandardMaterial({ color: "#1f5a34", roughness: 0.8 });
+    const g = new THREE.Group(); g.position.set(-HX + 1.2, 0, -HZ + 0.65); scene.add(g); const needle = new THREE.MeshStandardMaterial({ color: "#1f5a34", roughness: 0.8 });
     cyl(0.25, 0.3, 0.32, MAT.gloss("#a8202f"), 0, 0.16, 0, g); cyl(0.06, 0.06, 0.4, M.dark, 0, 0.45, 0, g, 8);
     [[0.75, 0.9, 0.7], [0.6, 0.8, 1.2], [0.45, 0.7, 1.65], [0.28, 0.6, 2.05]].forEach(([r, h, y]) => { const c = mesh(new THREE.ConeGeometry(r, h, 18), needle, 0, y, 0, g); c.castShadow = true; });
     { const cols = ["#ff4d5e", "#ffd23f", "#4da6ff", "#ff7ad9", "#ffffff"], geo = new THREE.SphereGeometry(0.035, 10, 8), lights = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: "#ffffff" }), 27), balls = new THREE.InstancedMesh(geo, new THREE.MeshPhysicalMaterial({ color: "#ffffff", roughness: 0.12, clearcoat: 1 }), 13), m4 = new THREE.Matrix4(); let a1 = 0, a2 = 0;
@@ -215,28 +215,28 @@ export function createShop(stage, ev = {}) {
     const starM = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), MAT.glow("#ffd23f", 2)); starM.position.set(0, 2.42, 0); g.add(starM);
     for (let i = 0; i < 4; i++) { const p = box(0.26, 0.2, 0.26, MAT.gloss(["#c8283c", "#2f6fe8", "#2fa865", "#8a3cf0"][i]), Math.cos(i * 1.6 + 0.5) * 0.65, 0.1, Math.sin(i * 1.6 + 0.5) * 0.65, g, 0.02); p.rotation.y = i; p.castShadow = true; box(0.27, 0.21, 0.05, MAT.gloss("#ffd23f"), 0, 0, 0, p, 0.01); }
     const L = new THREE.PointLight("#ffb070", 1.8, 3, 2); L.position.set(0.4, 1.4, 0.6); g.add(L);
-    solid(-HX, -3.5, -HZ, -3.1);
-    const n = new THREE.Group(); n.position.set(4.3, 0, -3.9); scene.add(n);
+    solid(-HX, -HX + 2.0, -HZ, -HZ + 1.4);
+    const n = new THREE.Group(); n.position.set(HX - 1.2, 0, -HZ + 0.6); scene.add(n);
     box(1.1, 0.3, 0.8, M.oak, 0, 0.15, 0, n, 0.02); { const straw = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.006, 0.006, 0.3, 4), new THREE.MeshStandardMaterial({ color: "#e8c46a", roughness: 1 }), 30), o = new THREE.Object3D(); for (let i = 0; i < 30; i++) { o.position.set((Math.random() - 0.5) * 0.9, 0.31, (Math.random() - 0.5) * 0.6); o.rotation.set(Math.random() * 3, Math.random() * 3, Math.PI / 2); o.updateMatrix(); straw.setMatrixAt(i, o.matrix); } n.add(straw); }
     mesh(new THREE.SphereGeometry(0.05, 16, 12), MAT.gloss("#fff8ee"), 0.2, 0.34, 0.1, n).scale.y = 1.3; mesh(new THREE.SphereGeometry(0.05, 16, 12), MAT.metal("#ffcf4a", 0.2), 0.32, 0.34, 0.0, n).scale.y = 1.3;
     plane(0.8, 0.3, new THREE.MeshStandardMaterial({ map: paperTex(256, 96, (c, w, h) => { c.fillStyle = "#fff6e0"; c.fillRect(0, 0, w, h); c.fillStyle = "#6a3a1a"; c.font = FONT(36); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("🐔 Chicken Nap Spot", w / 2, h / 2); }), roughness: 0.8 }), 0, 0.15, 0.41, n);
-    solid(3.7, HX, -HZ, -3.4);
+    solid(HX - 1.8, HX, -HZ, -HZ + 1.1);
   }
 
   // ---- front wall: the shop door + two windows looking at a snowy street; posters everywhere
   {
     const out = new THREE.MeshStandardMaterial({ map: outsideTex(), emissive: "#ffffff", emissiveIntensity: 0.55, roughness: 1 }); out.emissiveMap = out.map;
-    for (const x of [-2.4, 2.4]) { const w = plane(1.6, 1.2, out, x, 1.75, HZ - 0.02, scene); w.rotation.y = Math.PI; const fr = new THREE.Group(); fr.position.set(x, 1.75, HZ - 0.05); scene.add(fr); for (const [w2, h2, px, py] of [[1.7, 0.07, 0, 0.62], [1.7, 0.07, 0, -0.62], [0.07, 1.3, 0.82, 0], [0.07, 1.3, -0.82, 0], [0.05, 1.2, 0, 0], [1.6, 0.05, 0, 0]]) box(w2, h2, 0.06, M.cream, px, py, 0, fr, 0.01); box(1.8, 0.06, 0.2, M.cream, 0, -0.68, -0.06, fr, 0.01); }
+    for (const x of [-3.0, 3.0]) { const w = plane(1.6, 1.2, out, x, 1.75, HZ - 0.02, scene); w.rotation.y = Math.PI; const fr = new THREE.Group(); fr.position.set(x, 1.75, HZ - 0.05); scene.add(fr); for (const [w2, h2, px, py] of [[1.7, 0.07, 0, 0.62], [1.7, 0.07, 0, -0.62], [0.07, 1.3, 0.82, 0], [0.07, 1.3, -0.82, 0], [0.05, 1.2, 0, 0], [1.6, 0.05, 0, 0]]) box(w2, h2, 0.06, M.cream, px, py, 0, fr, 0.01); box(1.8, 0.06, 0.2, M.cream, 0, -0.68, -0.06, fr, 0.01); }
     const door = plane(1.1, 2.3, out, 0, 1.15, HZ - 0.02, scene); door.rotation.y = Math.PI;
     const df = new THREE.Group(); df.position.set(0, 1.15, HZ - 0.05); scene.add(df); for (const [w2, h2, px, py] of [[1.24, 0.08, 0, 1.17], [0.08, 2.34, 0.6, 0], [0.08, 2.34, -0.6, 0], [1.1, 0.5, 0, -0.9]]) box(w2, h2, 0.07, M.dark, px, py, 0, df, 0.01);
     const open = plane(0.5, 0.2, new THREE.MeshStandardMaterial({ map: paperTex(256, 100, (c, w, h) => { c.fillStyle = "#1a0d06"; c.fillRect(0, 0, w, h); c.fillStyle = "#ff6a8a"; c.shadowColor = "#ff2f6a"; c.shadowBlur = 14; c.font = FONT(64); c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("OPEN", w / 2, h / 2 + 3); }), emissive: "#ffffff", emissiveIntensity: 0.9 }), 0, 1.75, HZ - 0.08, scene); open.rotation.y = Math.PI; open.material.emissiveMap = open.material.map;
     const wreath = mesh(new THREE.TorusGeometry(0.2, 0.06, 10, 28), new THREE.MeshStandardMaterial({ color: "#1f5a34", roughness: 0.8 }), 0, 2.05, HZ - 0.1, scene); wreath.rotation.y = Math.PI; mesh(new THREE.SphereGeometry(0.035, 10, 8), MAT.gloss("#c8283c"), 0, 1.86, HZ - 0.15, scene);
     const poster = (x, z, ry, y, draw) => { const p = plane(0.9, 1.25, new THREE.MeshStandardMaterial({ map: paperTex(360, 500, draw), roughness: 0.7 }), x, y, z, scene); p.rotation.y = ry; return p; };
-    poster(-4.4, HZ - 0.02, Math.PI, 2.0, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#ff8a5c"); gr.addColorStop(0.6, "#14b7b0"); gr.addColorStop(1, "#0b5a6a"); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = FONT(30); c.fillText("NOW IN STORE", w / 2, 50); c.font = FONT(64); c.lineWidth = 10; c.strokeStyle = "#24124a"; c.strokeText("THE ISLEE", w / 2, 130); c.fillStyle = "#ffe07a"; c.fillText("THE ISLEE", w / 2, 130); c.font = `160px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; c.fillText("🏝️", w / 2, 320); c.fillStyle = "#fff"; c.font = FONT(26, 600); c.fillText("What lives on the island?", w / 2, 440); });
-    poster(4.4, HZ - 0.02, Math.PI, 2.0, (c, w, h) => { c.fillStyle = "#1f5a34"; c.fillRect(0, 0, w, h); c.fillStyle = "#c8283c"; c.fillRect(0, 0, w, 90); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = FONT(44); c.fillText("NEW! 🎄", w / 2, 62); c.font = FONT(50); c.fillText("Jolly", w / 2, 160); c.fillText("Jingle", w / 2, 215); c.font = `130px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; c.fillText("🎅", w / 2, 360); c.font = FONT(26, 600); c.fillText("Christmas cards are here!", w / 2, 460); });
+    poster(-HX + 1.3, HZ - 0.02, Math.PI, 2.0, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, "#ff8a5c"); gr.addColorStop(0.6, "#14b7b0"); gr.addColorStop(1, "#0b5a6a"); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = FONT(30); c.fillText("NOW IN STORE", w / 2, 50); c.font = FONT(64); c.lineWidth = 10; c.strokeStyle = "#24124a"; c.strokeText("THE ISLEE", w / 2, 130); c.fillStyle = "#ffe07a"; c.fillText("THE ISLEE", w / 2, 130); c.font = `160px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; c.fillText("🏝️", w / 2, 320); c.fillStyle = "#fff"; c.font = FONT(26, 600); c.fillText("What lives on the island?", w / 2, 440); });
+    poster(HX - 1.3, HZ - 0.02, Math.PI, 2.0, (c, w, h) => { c.fillStyle = "#1f5a34"; c.fillRect(0, 0, w, h); c.fillStyle = "#c8283c"; c.fillRect(0, 0, w, 90); c.fillStyle = "#fff"; c.textAlign = "center"; c.font = FONT(44); c.fillText("NEW! 🎄", w / 2, 62); c.font = FONT(50); c.fillText("Jolly", w / 2, 160); c.fillText("Jingle", w / 2, 215); c.font = `130px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; c.fillText("🎅", w / 2, 360); c.font = FONT(26, 600); c.fillText("Christmas cards are here!", w / 2, 460); });
     // a rarity chart next to the counter so the odds are on the wall too
-    poster(-3.0, -HZ + 0.02, 0, 2.0, (c, w, h) => { c.fillStyle = "#fff6e0"; c.fillRect(0, 0, w, h); c.fillStyle = "#24124a"; c.textAlign = "center"; c.font = FONT(36); c.fillText("8 RARITIES", w / 2, 52); const R = [["● Common", "#8f9aa6"], ["◆ Uncommon", "#2fa865"], ["★ Rare", "#2f6fe8"], ["✦ Holo Rare", "#0fa9c2"], ["✪ Epic", "#8a3cf0"], ["♛ Legendary", "#f07a12"], ["❂ Mythic", "#e0287f"], ["♔ Golden Secret", "#d89a00"]]; R.forEach(([t, col], i) => { c.fillStyle = col; c.beginPath(); c.roundRect ? c.roundRect(30, 80 + i * 50, w - 60, 40, 20) : c.rect(30, 80 + i * 50, w - 60, 40); c.fill(); c.fillStyle = "#fff"; c.font = FONT(26); c.fillText(t, w / 2, 109 + i * 50); }); c.fillStyle = "#24124a"; c.font = FONT(20, 600); c.fillText("The shiny ones are SUPER rare!", w / 2, 488); });
-    poster(3.0, -HZ + 0.02, 0, 2.0, (c, w, h) => { c.fillStyle = "#fff2c8"; c.fillRect(0, 0, w, h); c.fillStyle = "#6a3a1a"; c.textAlign = "center"; c.font = FONT(40); c.fillText("CLUCK CLUB", w / 2, 60); c.font = `200px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; c.fillText("🐔", w / 2, 280); c.font = FONT(28, 600); c.fillText("The chickens", w / 2, 400); c.fillText("say hi! Bawk!", w / 2, 440); });
+    poster(-3.4, -HZ + 0.02, 0, 2.0, (c, w, h) => { c.fillStyle = "#fff6e0"; c.fillRect(0, 0, w, h); c.fillStyle = "#24124a"; c.textAlign = "center"; c.font = FONT(34); c.fillText(`${RARITIES.length} RARITIES`, w / 2, 46); const rh = 392 / RARITIES.length; RARITIES.forEach((R, i) => { c.fillStyle = R.color; c.beginPath(); c.roundRect ? c.roundRect(30, 66 + i * rh, w - 60, rh - 5, (rh - 5) / 2) : c.rect(30, 66 + i * rh, w - 60, rh - 5); c.fill(); c.fillStyle = "#fff"; c.font = FONT(20); c.fillText(`${R.icon} ${R.name}`, w / 2, 66 + i * rh + rh / 2 + 4); }); c.fillStyle = "#24124a"; c.font = FONT(20, 600); c.fillText("The shiny ones are SUPER rare!", w / 2, 488); });
+    poster(3.4, -HZ + 0.02, 0, 2.0, (c, w, h) => { c.fillStyle = "#fff2c8"; c.fillRect(0, 0, w, h); c.fillStyle = "#6a3a1a"; c.textAlign = "center"; c.font = FONT(40); c.fillText("CLUCK CLUB", w / 2, 60); c.font = `200px "Segoe UI Emoji", "Apple Color Emoji", sans-serif`; c.fillText("🐔", w / 2, 280); c.font = FONT(28, 600); c.fillText("The chickens", w / 2, 400); c.fillText("say hi! Bawk!", w / 2, 440); });
   }
 
   // ---- chickens wandering the shop floor (tap one!)
@@ -334,6 +334,8 @@ export function createShop(stage, ev = {}) {
     av.update(dt, t, me.speed, moving ? "walk" : me.mode);
     const fov = camera.aspect < 1 ? Math.min(74, 55 + (1 - camera.aspect) * 40) : 55; if (Math.abs(camera.fov - fov) > 0.1) { camera.fov = fov; camera.updateProjectionMatrix(); } // portrait screens see a bit wider
     sun.castShadow = stage.quality > 0; // the slowest tier skips real shadows (the blob shadows stay)
+    // the camera swings round behind you to look the way you're heading (not when you walk backwards toward it, or while you drag to look)
+    if (moving && !(down && down.moved > 8)) { const want = me.yaw + Math.PI, off = wrapA(want - camYawT), k = Math.min(1, Math.max(0, 0.5 + Math.cos(off))); camYawT += off * k * Math.min(1, dt * 3.2); }
     cam.yaw += wrapA(camYawT - cam.yaw) * Math.min(1, dt * 8); placeCamera(dt, false);
     // which station are you standing at?
     let best = null, bd = 1.15; for (const S of stations) { const d = Math.hypot(S.x - me.x, S.z - me.z); if (d < bd) { bd = d; best = S; } }
@@ -342,12 +344,12 @@ export function createShop(stage, ev = {}) {
     heroes.forEach((h, i) => { h.rotation.y = Math.sin(t * 0.8 + i) * 0.5; h.position.y = 1.18 + Math.sin(t * 1.6 + i) * 0.015; });
     showcase.rotation.y = t * 0.6;
     pennyHi = Math.max(0, pennyHi - dt); pennyRef.head.rotation.x = pennyHi > 0 ? Math.sin(pennyHi * 12) * 0.25 : Math.sin(t * 0.7) * 0.06; pennyRef.body.rotation.z = Math.sin(t * 1.1) * 0.03;
-    pennyRef.group.rotation.y = damp(pennyRef.group.rotation.y, Math.atan2(me.x - (-0.2), me.z - (-4.0)) * 0.6, 3, dt);
+    pennyRef.group.rotation.y = damp(pennyRef.group.rotation.y, Math.atan2(me.x - (-0.2), me.z - (-HZ + 0.5)) * 0.6, 3, dt);
     for (const ch of chickens) {
       const d = ch.tgt.clone().sub(ch.pos); d.y = 0; const dist = d.length();
       if (ch.peck > 0) { ch.peck -= dt; ch.head.rotation.x = Math.max(0, Math.sin(ch.peck * 14)) * 0.9; ch.body.rotation.x = Math.max(0, Math.sin(ch.peck * 14)) * 0.25; }
       else if (dist > 0.05 && ch.wait <= 0) { const step = d.normalize().multiplyScalar(Math.min(dist, 0.5 * dt)); const nx = ch.pos.x + step.x, nz = ch.pos.z + step.z; if (blocked(nx, nz, 0.2)) { ch.tgt.copy(ch.pos); } else { ch.pos.x = nx; ch.pos.z = nz; } ch.yaw = Math.atan2(step.x, step.z); ch.walk += dt * 12; ch.head.rotation.x = 0; ch.body.rotation.x = 0; }
-      else { ch.wait -= dt; if (ch.wait <= 0 && dist <= 0.05) { for (let k = 0; k < 6; k++) { const nx = (Math.random() - 0.5) * 7, nz = -2 + Math.random() * 5.5; if (!blocked(nx, nz, 0.25)) { ch.tgt.set(nx, 0, nz); break; } } ch.wait = 0.6 + Math.random() * 3; if (Math.random() < 0.3) ch.peck = 0.9; } ch.head.rotation.x = damp(ch.head.rotation.x, 0, 6, dt); }
+      else { ch.wait -= dt; if (ch.wait <= 0 && dist <= 0.05) { for (let k = 0; k < 6; k++) { const nx = (Math.random() - 0.5) * (HX * 2 - 3), nz = -HZ + 2.6 + Math.random() * (HZ * 2 - 4); if (!blocked(nx, nz, 0.25)) { ch.tgt.set(nx, 0, nz); break; } } ch.wait = 0.6 + Math.random() * 3; if (Math.random() < 0.3) ch.peck = 0.9; } ch.head.rotation.x = damp(ch.head.rotation.x, 0, 6, dt); }
       ch.hop = Math.max(0, ch.hop - dt * 2.5); ch.cool = Math.max(0, ch.cool - dt);
       ch.group.position.set(ch.pos.x, Math.abs(Math.sin(ch.walk)) * 0.025 + Math.sin(ch.hop * Math.PI) * 0.2, ch.pos.z); ch.group.rotation.y = damp(ch.group.rotation.y, ch.yaw, 8, dt);
       ch.legs[0].rotation.x = Math.sin(ch.walk) * 0.5; ch.legs[1].rotation.x = -Math.sin(ch.walk) * 0.5;

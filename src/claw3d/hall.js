@@ -2,7 +2,8 @@
 //  Clawmania — the arcade hall. A round neon room with every claw machine in
 //  an arc, the 🧽 Polish-the-Glass job on one end and the 🎟️ Prize Counter on
 //  the other. YOU walk around in it (joystick on the left, arrows/WASD, or tap
-//  the carpet) — walk up to a machine and its card pops up; tap it to play.
+//  the carpet): ↑ ↓ walk, ← → turn, and the camera always looks the way you
+//  face. Walk up to a machine and its card pops up; tap it to play.
 //  Chickens 🐔 wander the carpet — tap one and she lays an egg full of coins!
 // ==========================================================================
 import { THREE, MAT, canvasTex, signTex, blobShadow, clamp, damp } from "./stage.js";
@@ -12,10 +13,10 @@ import { MACHINES, TICKET_PRIZES } from "./data.js";
 import { SFX } from "./audio.js";
 import { makeAvatar, DEFAULT_LOOK } from "../pet3d/avatar.js";
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
-const RAD = 3.4, STEP = 0.34;
+export const RAD = 4.5, STEP = 0.28; // a big round hall with lots of carpet to walk around on
 export const STATIONS = [{ kind: "polish" }, ...MACHINES.map((m) => ({ kind: "machine", m })), { kind: "counter" }];
 const angleOf = (i) => (i - (STATIONS.length - 1) / 2) * STEP;
-const WALK_R = 2.5, SPOT_R = 2.3, A_MIN = angleOf(0) - 0.45, A_MAX = angleOf(STATIONS.length - 1) + 0.45;
+const WALK_R = 3.75, SPOT_R = 3.4, CAM_R = 7.0;
 const spotOf = (i) => { const a = angleOf(i); return { x: Math.sin(a) * SPOT_R, z: -Math.cos(a) * SPOT_R }; };
 const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const myLook = () => { try { return { ...DEFAULT_LOOK, onesie: "chicken", ...JSON.parse(localStorage.getItem("emmy.pets.avatar") || "{}") }; } catch { return { ...DEFAULT_LOOK, onesie: "chicken" }; } };
@@ -25,7 +26,7 @@ export function createHall(stage, ev = {}) {
   const camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.05, 50);
   buildRoom(scene);
   const key = new THREE.DirectionalLight("#fff0f8", 1.0); key.position.set(0, 6, 2); scene.add(key);
-  [["#ff3fa4", -3, 1], ["#3ef0ff", 3, 1], ["#ffe14a", 0, -2.5]].forEach(([c, x, z]) => { const p = new THREE.PointLight(c, 4, 7); p.position.set(x, 3, z); scene.add(p); });
+  [["#ff3fa4", -4, 0.5], ["#3ef0ff", 4, 0.5], ["#ffe14a", 0, -3.4]].forEach(([c, x, z]) => { const p = new THREE.PointLight(c, 4.5, 9.5); p.position.set(x, 3, z); scene.add(p); });
   const tapTargets = [], cabs = [];
   const placeAt = (obj, i, r = RAD) => { const a = angleOf(i); obj.position.set(Math.sin(a) * r, 0, -Math.cos(a) * r); obj.rotation.y = -a; scene.add(obj); };
   // the machines
@@ -60,7 +61,7 @@ export function createHall(stage, ev = {}) {
   }
   // 🐔 chickens
   const CHICKS = ["#ffffff", "#c8743a", "#2a2a33", "#ffcf4a", "#f1e4d0"];
-  const chickens = CHICKS.map((c, i) => { const ch = makeChicken(c); ch.group.scale.setScalar(1.1); ch.group.add(blobShadow(0.22, 0.45)); scene.add(ch.group); ch.golden = c === "#ffcf4a"; ch.pos = V(Math.sin(angleOf(1) + (i - 2) * 0.3) * 2.3, 0, -Math.cos(angleOf(1) + (i - 2) * 0.3) * 2.3); ch.tgt = ch.pos.clone(); ch.wait = Math.random() * 2; ch.walk = 0; ch.peck = 0; ch.cool = 0; ch.yaw = 0; ch.hop = 0; ch.group.userData.chicken = ch; return ch; });
+  const chickens = CHICKS.map((c, i) => { const ch = makeChicken(c); ch.group.scale.setScalar(1.1); ch.group.add(blobShadow(0.22, 0.45)); scene.add(ch.group); ch.golden = c === "#ffcf4a"; ch.pos = V(Math.sin(angleOf(1) + (i - 2) * 0.3) * 2.9, 0, -Math.cos(angleOf(1) + (i - 2) * 0.3) * 2.9); ch.tgt = ch.pos.clone(); ch.wait = Math.random() * 2; ch.walk = 0; ch.peck = 0; ch.cool = 0; ch.yaw = 0; ch.hop = 0; ch.group.userData.chicken = ch; return ch; });
   const eggs = [];
   function layEgg(ch) {
     const golden = ch.golden || Math.random() < 0.12, egg = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), (golden ? MAT.metal("#ffcf4a", 0.15) : MAT.gloss("#fff8ee")).clone()); egg.material.transparent = true; egg.scale.set(1, 1.3, 1);
@@ -88,20 +89,23 @@ export function createHall(stage, ev = {}) {
   function moveMe(dt) {
     let ix = joy.x, iy = -joy.y; if (!active()) ix = iy = 0;
     if (keys.has("a") || keys.has("arrowleft")) ix -= 1; if (keys.has("d") || keys.has("arrowright")) ix += 1; if (keys.has("w") || keys.has("arrowup")) iy += 1; if (keys.has("s") || keys.has("arrowdown")) iy -= 1;
-    const mag = Math.min(1, Math.hypot(ix, iy)), fx = Math.sin(camYaw), fz = -Math.cos(camYaw), rx = Math.cos(camYaw), rz = Math.sin(camYaw); let dx = 0, dz = 0, spd = 0;
-    if (mag > 0.15) { me.tx = null; me.go = -1; const il = Math.hypot(ix, iy); dx = (rx * ix + fx * iy) / il; dz = (rz * ix + fz * iy) / il; spd = 1.7 * mag; }
+    // ↑ ↓ walk forward / back, ← → turn (the camera turns with you)
+    let dx = 0, dz = 0, spd = 0;
+    if (Math.abs(ix) > 0.15 || Math.abs(iy) > 0.15) {
+      me.tx = null; me.go = -1; me.face = null; if (Math.abs(ix) > 0.15) me.yaw -= ix * 2.4 * dt;
+      if (Math.abs(iy) > 0.15) { const back = iy < 0; dx = Math.sin(me.yaw) * (back ? -1 : 1); dz = Math.cos(me.yaw) * (back ? -1 : 1); spd = Math.abs(iy) * (back ? 0.9 : 1.9); }
+    }
     else if (me.tx != null) { const ddx = me.tx - me.x, ddz = me.tz - me.z, d = Math.hypot(ddx, ddz); if (d < 0.06) { me.tx = null; if (me.go >= 0) { const a = angleOf(me.go); me.yaw = wrapA(me.yaw); me.face = Math.atan2(Math.sin(a), -Math.cos(a)); select(me.go, true); me.go = -1; } } else { dx = ddx / d; dz = ddz / d; spd = Math.min(1.7, d * 4 + 0.4); } }
-    if (spd > 0) { me.x += dx * spd * dt; me.z += dz * spd * dt; me.yaw += wrapA(Math.atan2(dx, dz) - me.yaw) * Math.min(1, dt * 10); me.face = null; }
+    if (spd > 0) { me.x += dx * spd * dt; me.z += dz * spd * dt; if (me.tx != null) me.yaw += wrapA(Math.atan2(dx, dz) - me.yaw) * Math.min(1, dt * 10); me.face = null; }
     else if (me.face != null) me.yaw += wrapA(me.face - me.yaw) * Math.min(1, dt * 8);
     me.speed = damp(me.speed, spd, 10, dt);
-    // stay on the carpet in front of the machines (and not too far back)
-    const r = Math.hypot(me.x, me.z); if (r > WALK_R) { me.x *= WALK_R / r; me.z *= WALK_R / r; } me.z = Math.min(me.z, 1.3);
-    const pa = Math.atan2(me.x, -me.z); if (r > 1.0 && (pa < A_MIN || pa > A_MAX)) { const a = clamp(pa, A_MIN, A_MAX); me.x = Math.sin(a) * r; me.z = -Math.cos(a) * r; }
+    // stay on the carpet (the whole round hall is yours, the machines stand around the edge)
+    const r = Math.hypot(me.x, me.z); if (r > WALK_R) { me.x *= WALK_R / r; me.z *= WALK_R / r; }
     // nearest station in front of you
     let best = -1, bd = 0.85; for (let i = 0; i < STATIONS.length; i++) { const p = spotOf(i), d = Math.hypot(p.x - me.x, p.z - me.z); if (d < bd) { bd = d; best = i; } }
     if (me.go < 0 || best === me.go) select(best);
-    // the camera follows from behind, turning to face the machines in front of you
-    if (r > 0.9 && !drag?.look) camYaw += wrapA(clamp(pa, angleOf(0), angleOf(STATIONS.length - 1)) - camYaw) * Math.min(1, dt * 2.2);
+    // the camera follows from behind and always looks the way you're facing
+    camYaw += wrapA(Math.PI - me.yaw - camYaw) * Math.min(1, dt * 5);
     you.root.position.set(me.x, 0, me.z); you.root.rotation.y = me.yaw; me.wave = Math.max(0, me.wave - dt);
     you.update(dt, performance.now() / 1000, me.speed, me.speed > 0.2 ? "walk" : me.wave > 0 ? "cheer" : "idle");
   }
@@ -109,14 +113,15 @@ export function createHall(stage, ev = {}) {
   function update(dt, t) {
     moveMe(dt);
     const asp = camera.aspect, back = 2.05 + (asp < 0.8 ? (0.8 - asp) * 2.6 : 0), fx = Math.sin(camYaw), fz = -Math.cos(camYaw);
-    camera.position.set(me.x - fx * back, 2.05 + back * 0.1, me.z - fz * back); camera.lookAt(me.x + fx * 2.4, 0.85, me.z + fz * 2.4);
+    let cx = me.x - fx * back, cz = me.z - fz * back; const cr = Math.hypot(cx, cz); if (cr > CAM_R) { cx *= CAM_R / cr; cz *= CAM_R / cr; } // never behind the wall
+    camera.position.set(cx, 2.05 + back * 0.1, cz); camera.lookAt(me.x + fx * 2.4, 0.85, me.z + fz * 2.4);
     cabs.forEach((c) => c.tick(dt, 0));
     for (const ch of chickens) {
       const d = ch.tgt.clone().sub(ch.pos); d.y = 0; const dist = d.length();
       if (ch.peck > 0) { ch.peck -= dt; ch.head.rotation.x = Math.max(0, Math.sin(ch.peck * 14)) * 0.9; ch.body.rotation.x = Math.max(0, Math.sin(ch.peck * 14)) * 0.25; }
       { const ax = ch.pos.x - me.x, az = ch.pos.z - me.z, ad = Math.hypot(ax, az); if (ad < 0.32 && ad > 0.001) { ch.pos.x = me.x + (ax / ad) * 0.32; ch.pos.z = me.z + (az / ad) * 0.32; } } // scoot out of your way
       if (ch.peck > 0) {} else if (dist > 0.05 && ch.wait <= 0) { const sp = 0.42; ch.pos.addScaledVector(d.normalize(), Math.min(dist, sp * dt)); ch.yaw = Math.atan2(d.x, d.z); ch.walk += dt * 12; ch.head.rotation.x = 0; ch.body.rotation.x = 0; }
-      else { ch.wait -= dt; if (ch.wait <= 0 && dist <= 0.05) { const a = camYaw + (Math.random() - 0.5) * 1.1, r = 1.1 + Math.random() * 1.3; ch.tgt.set(Math.sin(a) * r, 0, -Math.cos(a) * r); ch.wait = 0.6 + Math.random() * 3; if (Math.random() < 0.25) ch.peck = 0.9; } ch.head.rotation.x = damp(ch.head.rotation.x, 0, 6, dt); }
+      else { ch.wait -= dt; if (ch.wait <= 0 && dist <= 0.05) { const a = camYaw + (Math.random() - 0.5) * 1.4, r = 1.2 + Math.random() * 2.1; ch.tgt.set(Math.sin(a) * r, 0, -Math.cos(a) * r); ch.wait = 0.6 + Math.random() * 3; if (Math.random() < 0.25) ch.peck = 0.9; } ch.head.rotation.x = damp(ch.head.rotation.x, 0, 6, dt); }
       ch.hop = Math.max(0, ch.hop - dt * 2.5);
       ch.group.position.set(ch.pos.x, Math.abs(Math.sin(ch.walk)) * 0.025 + Math.sin(ch.hop * Math.PI) * 0.18, ch.pos.z); ch.group.rotation.y = damp(ch.group.rotation.y, ch.yaw, 8, dt);
       ch.legs[0].rotation.x = Math.sin(ch.walk) * 0.5; ch.legs[1].rotation.x = -Math.sin(ch.walk) * 0.5; ch.cool = Math.max(0, ch.cool - dt);
@@ -128,10 +133,10 @@ export function createHall(stage, ev = {}) {
   function pointer(type, e) {
     if (type === "down") {
       if (e.pointerType !== "mouse" && joy.id == null && e.clientX < innerWidth * 0.4 && e.clientY > innerHeight * 0.35) { joy.id = e.pointerId; joy.cx = e.clientX; joy.cy = e.clientY; joy.x = joy.y = 0; joyEl.style.left = e.clientX + "px"; joyEl.style.top = e.clientY + "px"; joyEl.style.display = "block"; knob.style.transform = ""; return; }
-      drag = { id: e.pointerId, x: e.clientX, moved: 0, yaw: camYaw };
+      drag = { id: e.pointerId, x: e.clientX, moved: 0, yaw: me.yaw };
     } else if (type === "move") {
       if (e.pointerId === joy.id) { let dx = e.clientX - joy.cx, dy = e.clientY - joy.cy; const d = Math.hypot(dx, dy); if (d > 46) { dx *= 46 / d; dy *= 46 / d; } joy.x = dx / 46; joy.y = dy / 46; knob.style.transform = `translate(${dx}px,${dy}px)`; return; }
-      if (drag && e.pointerId === drag.id) { const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); if (drag.moved > 10) { drag.look = true; camYaw = clamp(drag.yaw - dx * 0.004, A_MIN, A_MAX); } }
+      if (drag && e.pointerId === drag.id) { const dx = e.clientX - drag.x; drag.moved = Math.max(drag.moved, Math.abs(dx)); if (drag.moved > 10) { drag.look = true; me.yaw = drag.yaw + dx * 0.005; me.face = null; } } // drag to turn around
     } else if (type === "up" || type === "cancel") {
       if (e.pointerId === joy.id) { joy.id = null; joy.x = joy.y = 0; joyEl.style.display = "none"; return; }
       if (!drag || e.pointerId !== drag.id) return; const tapped = drag.moved <= 10 && type === "up"; drag = null; if (!tapped) return;

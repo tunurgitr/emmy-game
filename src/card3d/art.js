@@ -65,14 +65,18 @@ function scene(g, P, x, y, w, h, rnd, r) {
     }
   }
   // big rarities get a sunburst behind the star of the card
-  if (r >= 4) { g.save(); g.translate(x + w / 2, y + h * 0.5); g.globalAlpha = r >= 7 ? 0.22 : 0.26; for (let i = 0; i < 18; i++) { g.rotate(6.283 / 18); g.fillStyle = r >= 7 ? "#ffe680" : "#ffffff"; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, -38); g.lineTo(w, 38); g.fill(); } g.restore(); }
-  if (r >= 7) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "#ffc24a"; g.fillRect(x, y, w, h); g.restore(); }
+  if (r >= 4) { g.save(); g.translate(x + w / 2, y + h * 0.5); g.globalAlpha = r >= 7 ? 0.22 : 0.26; for (let i = 0; i < 18; i++) { g.rotate(6.283 / 18); g.fillStyle = r === 7 ? "#ffe680" : "#ffffff"; g.beginPath(); g.moveTo(0, 0); g.lineTo(w, -38); g.lineTo(w, 38); g.fill(); } g.restore(); }
+  if (r >= 8) { g.save(); g.globalCompositeOperation = "screen"; for (let i = 0; i < 40; i++) { g.fillStyle = ["#ffffff", "#c9fbff", "#ffd1f4", "#fff3a8"][i % 4]; const sx = x + rnd() * w, sy = y + rnd() * h, sr = 2 + rnd() * 5; g.beginPath(); g.moveTo(sx, sy - sr * 2); g.lineTo(sx + sr * 0.5, sy); g.lineTo(sx, sy + sr * 2); g.lineTo(sx - sr * 0.5, sy); g.fill(); g.beginPath(); g.moveTo(sx - sr * 2, sy); g.lineTo(sx, sy + sr * 0.5); g.lineTo(sx + sr * 2, sy); g.lineTo(sx, sy - sr * 0.5); g.fill(); } g.restore(); } // the 4 newest top rarities twinkle with little stars
+  if (r === 10) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "#8a78e0"; g.fillRect(x, y, w, h); g.restore(); }
+  if (r === 7) { g.save(); g.globalCompositeOperation = "multiply"; g.fillStyle = "#ffc24a"; g.fillRect(x, y, w, h); g.restore(); }
 }
 
 // --------------------------------------------------------------------------
 //  The front of a card
 // --------------------------------------------------------------------------
+const FRAMES = { 8: ["#bfe8ff", "#ffffff", "#7fd0f0", "#f2fbff", "#a8dcff", "#ffffff"], 9: ["#ff5d8f", "#ffb347", "#ffe066", "#7cffb0", "#6ec6ff", "#b18cff", "#ff5d8f"], 10: ["#0c0630", "#3a1c8a", "#1c4aa8", "#7a3ad8", "#140a40", "#4a2ab8"], 11: ["#ffd1f4", "#ffffff", "#e88ae0", "#fff3a8", "#c9fbff", "#ff9ae8"] };
 function frameFill(g, R, r, x, y, w, h) {
+  if (FRAMES[r]) { const gr = g.createLinearGradient(x, y, x + w, y + h); FRAMES[r].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); return gr; }
   if (r === 7) { const gr = g.createLinearGradient(x, y, x + w, y + h); ["#8a5a00", "#ffe680", "#c88a00", "#fff4b8", "#b07800", "#ffd23f"].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); return gr; }
   if (r === 6) { const gr = g.createLinearGradient(x, y, x + w, y + h); ["#ff5fae", "#b56bff", "#4fd6ff", "#7cffb0", "#ffd25f", "#ff5fae"].forEach((c, i, a) => gr.addColorStop(i / (a.length - 1), c)); return gr; }
   const gr = g.createLinearGradient(x, y, x + w * 0.4, y + h); gr.addColorStop(0, R.frame[0]); gr.addColorStop(0.5, R.frame[1]); gr.addColorStop(1, R.frame[0]); return gr;
@@ -93,10 +97,10 @@ export function drawFace(g, c, W = CW) {
   g.save(); rr(g, ax, ay, aw, ah, 14); g.clip(); scene(g, P, ax, ay, aw, ah, rnd, c.r);
   const deco = P.deco; for (let i = 0; i < 4; i++) { g.globalAlpha = 0.85; emoji(g, deco[i % deco.length], ax + 40 + rnd() * (aw - 80), ay + 30 + rnd() * (ah - 60), 26 + rnd() * 16); } g.globalAlpha = 1;
   g.shadowColor = "rgba(0,0,0,.35)"; g.shadowBlur = 18; g.shadowOffsetY = 10; emoji(g, c.e, ax + aw / 2, ay + ah / 2 + 10, c.r >= 5 ? 200 : 180); g.restore();
-  rr(g, ax, ay, aw, ah, 14); g.lineWidth = 5; g.strokeStyle = c.r >= 7 ? "#c88a00" : "rgba(0,0,0,.25)"; g.stroke();
+  rr(g, ax, ay, aw, ah, 14); g.lineWidth = 5; g.strokeStyle = c.r === 7 ? "#c88a00" : c.r >= 8 ? R.color : "rgba(0,0,0,.25)"; g.stroke();
   // rarity ribbon
   rr(g, 70, ay + ah + 10, CW - 140, 40, 20); g.fillStyle = c.r >= 6 ? frameFill(g, R, c.r, 70, 0, CW - 140, 40) : R.color; g.fill();
-  g.fillStyle = c.r >= 6 ? "#2a1040" : "#fff"; g.font = FONT(700, 24); g.textAlign = "center"; g.fillText(`${R.icon} ${R.name.toUpperCase()} ${R.icon}`, CW / 2, ay + ah + 31);
+  g.fillStyle = c.r === 10 ? "#fff" : c.r >= 6 ? "#2a1040" : "#fff"; g.font = FONT(700, 24); g.textAlign = "center"; g.fillText(`${R.icon} ${R.name.toUpperCase()} ${R.icon}`, CW / 2, ay + ah + 31);
   // stats (friendly ones only!)
   let sy = 486;
   STAT_NAMES.forEach(([ic, label], i) => {

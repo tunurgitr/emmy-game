@@ -7,7 +7,7 @@
 // ==========================================================================
 import "./nozoom.js"; // first: no accidental Safari zoom
 import { createStage } from "./claw3d/stage.js";
-import { createHall, STATIONS } from "./claw3d/hall.js";
+import { createHall, STATIONS, STEP } from "./claw3d/hall.js";
 import { openLookMirror, lookMirrorOpen } from "./lookmirror.js";
 import { createClawView } from "./claw3d/clawview.js";
 import { createReveal } from "./claw3d/reveal.js";
@@ -108,7 +108,7 @@ function stationCard(i, st) {
 function openStation(i) { const st = STATIONS[i]; if (st.kind === "machine") openMachine(st.m); else if (st.kind === "polish") startPolish(); else openCounter(); }
 $("lookBtn").onclick = () => { SFX.tap(); openLookMirror({ fallback: { onesie: "chicken" }, onChange: (l) => hall && hall.setLook(l), onClose: () => toast("👕 Looking great! 💖") }); };
 $("prevSt").onclick = () => hall.walkTo((hall.sel < 0 ? nearSt() : hall.sel) - 1); $("nextSt").onclick = () => hall.walkTo((hall.sel < 0 ? nearSt() : hall.sel) + 1);
-const nearSt = () => { const a = Math.atan2(hall.me.x, -hall.me.z); return Math.round(a / 0.34 + (STATIONS.length - 1) / 2); };
+const nearSt = () => { const a = Math.atan2(hall.me.x, -hall.me.z); return Math.round(a / STEP + (STATIONS.length - 1) / 2); };
 function goHall() { fadeTo(() => { stage.show(hall); setMode("hall"); stationCard(hall.sel, STATIONS[hall.sel]); }); }
 $("freeBtn").onclick = () => { state.freeAt = Date.now() + FREE_EVERY; $("freeBtn").style.display = "none"; addCoins(5); SFX.sparkle(); toast("A gift from the arcade! +5 🪙"); };
 setInterval(() => { $("freeBtn").style.display = mode === "hall" && Date.now() >= state.freeAt ? "block" : "none"; }, 1000);
