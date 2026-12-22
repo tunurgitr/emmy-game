@@ -6,9 +6,14 @@
 //  ACCESSIBLE when at least one of its 4 neighbors is empty or off-grid —
 //  ants can only eat pixels exposed on the outer edge of the picture, so
 //  clearing one color exposes the ones hidden underneath it.
+//
+//  THE COMMITMENT: there are only four spots. Tapping a colony commits it to
+//  a spot for good — no taking it back. The spot frees up only when that
+//  color is FULLY eaten. Pick the right order or fill all four spots with
+//  stalled colonies and the picnic is over.
 // ==========================================================================
 
-export const SLOTS = 5;
+export const SLOTS = 4;
 
 // Build a fresh game state from a level definition (see levels.js).
 export function makeGame(level) {
@@ -63,10 +68,12 @@ export function deploy(g, ci) {
   return s;
 }
 
-export function recall(g, ci) {
-  const s = deployedAt(g, ci);
-  if (s !== -1) g.slots[s] = null;
-  return s !== -1;
+// A committed colony's spot frees up the moment its color is fully eaten.
+export function settle(g) {
+  for (let s = 0; s < g.slots.length; s++) {
+    const ci = g.slots[s];
+    if (ci !== null && g.remaining[ci] === 0) g.slots[s] = null;
+  }
 }
 
 // Eat one pixel. Returns true if it happened.
@@ -77,54 +84,45 @@ export function eatPixel(g, c, r) {
   g.grid[i] = -1;
   g.remaining[col]--;
   g.eaten++;
+  settle(g);
   return true;
 }
 
 export const isWon = (g) => g.eaten >= g.pixels;
 
-// Lose: all five slots are held by colonies that cannot reach any pixel.
+// Lose: all four slots are held by colonies that cannot reach any pixel.
 export function isLost(g) {
   if (isWon(g)) return false;
   return g.slots.every((ci) => ci !== null && stalled(g, ci));
 }
 
-// ---- undo: snapshots of everything the player's deploys can change ----
-export function snapshot(g) {
-  return { grid: g.grid.slice(), remaining: g.remaining.slice(), eaten: g.eaten, slots: g.slots.slice() };
-}
-export function restore(g, s) {
-  g.grid.set(s.grid); g.remaining.set(s.remaining);
-  g.eaten = s.eaten; g.slots = s.slots.slice();
-}
-
-// A rough solvability probe: greedily deploy whichever colony currently has
-// the most reachable pixels, let it finish, repeat. Used by the dev test
-// hook — if this wins, a human can too (it never stalls because it only
-// deploys reachable colonies, and it always has ≤5 slots for ≤5… well, it
-// recalls finished colonies, so it works for any color count).
+// A rough solvability probe that plays by the commitment rules: committed
+// colonies keep munching whenever a path is open, and the greedy picker
+// deploys whichever undeployed colony has the most reachable pixels. Used by
+// the dev test hook — if this wins, a human can too.
 export function greedySolve(level) {
   const g = makeGame(level);
-  let guard = g.pixels * 2;
+  let guard = g.pixels * 4;
+  const eatAll = (ci) => {
+    let ate = true;
+    while (ate) {
+      ate = false;
+      for (let r = 0; r < g.rows; r++) for (let c = 0; c < g.cols; c++) {
+        const i = r * g.cols + c;
+        if (g.grid[i] === ci && accessible(g, c, r)) { eatPixel(g, c, r); ate = true; }
+      }
+    }
+  };
   while (!isWon(g) && guard-- > 0) {
-    // deploy the colony with the most reachable pixels into a free slot
+    for (const ci of g.slots) if (ci !== null) eatAll(ci); // committed crews keep going
     let best = -1, bn = 0;
     for (let ci = 0; ci < g.colors.length; ci++) {
       if (g.remaining[ci] === 0 || g.slots.includes(ci)) continue;
       const n = reachableCount(g, ci);
       if (n > bn) { bn = n; best = ci; }
     }
-    if (best === -1) break; // nothing reachable and nothing left to deploy → stuck
-    deploy(g, best);
-    // let this colony eat everything it can reach, repeatedly
-    let ate = true;
-    while (ate && !isWon(g)) {
-      ate = false;
-      for (let r = 0; r < g.rows && !isWon(g); r++) for (let c = 0; c < g.cols; c++) {
-        const i = r * g.cols + c;
-        if (g.grid[i] === best && accessible(g, c, r)) { eatPixel(g, c, r); ate = true; }
-      }
-    }
-    recall(g, best);
+    if (best === -1 || deploy(g, best) === -1) break; // nothing open, or no free spot → stuck
+    eatAll(best);
   }
   return isWon(g);
 }

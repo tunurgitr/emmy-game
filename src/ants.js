@@ -2,13 +2,14 @@
 //  Emmy's Ants Eat Pixel Art — send colored ant colonies to munch a
 //  pixel-art masterpiece, one color at a time! Ants can only eat pixels
 //  exposed on the outer edge of the picture, so the ORDER you deploy
-//  colonies matters: clear a path to the colors buried underneath. Five
-//  deployment spots — fill them all with stuck colonies and the picnic is
-//  over. Cozy, no timer, just you and the ants. 🐜
+//  colonies matters: clear a path to the colors buried underneath. Four
+//  spots, and every colony you send is COMMITTED for good — a spot only
+//  frees up when that color is fully eaten. Fill all four with stuck
+//  colonies and the picnic is over. Cozy, no timer, just you and the ants. 🐜
 // ==========================================================================
 import "./nozoom.js"; // first: no accidental Safari zoom
 import { LEVELS } from "./ants/levels.js";
-import { makeGame, accessible, reachableCount, stalled, deploy as deployLogic, recall as recallLogic, eatPixel, isWon, isLost, snapshot, restore, SLOTS } from "./ants/logic.js";
+import { makeGame, accessible, reachableCount, deploy as deployLogic, eatPixel, isWon, isLost, SLOTS } from "./ants/logic.js";
 
 const $ = (id) => document.getElementById(id);
 const SAVE_KEY = "emmy.ants.save.v1";
@@ -60,7 +61,6 @@ $("mute").onclick = () => { SFX.muted = !SFX.muted; save.muted = SFX.muted; pers
 // --------------------------------------------------------------------------
 let li = clamp(save.last | 0, 0, LEVELS.length - 1);
 let game = makeGame(LEVELS[li]);
-let undoStack = [];
 let ants = [];          // animated ants (visual only — rules live in logic.js)
 const claims = new Set(); // grid cells an ant is marching toward
 let fx = [];            // shrinking-pixel effects
@@ -73,10 +73,9 @@ let ox = 0, oy = 0, cell = 16, bw = 0, bh = 0;
 const hill = { x: 0, y: 0 };
 const view = $("view"), g = view.getContext("2d");
 
-function loadLevel(i, keepUndo = false) {
+function loadLevel(i) {
   li = clamp(i, 0, LEVELS.length - 1);
   game = makeGame(LEVELS[li]);
-  if (!keepUndo) undoStack = [];
   ants = []; fx = []; parts = []; confs = [];
   claims.clear();
   won = false; lost = false; winT = 0;
@@ -123,7 +122,7 @@ function renderTray() {
     const reach = done ? 0 : reachableCount(game, ci);
     b.innerHTML = `<span class="dot"></span><span class="nm">${col.name}</span>` +
       (done ? `<span class="ct ok">✓ all eaten!</span>`
-        : out ? `<span class="ct">${reach > 0 ? `🐜 munching · ${reach} in reach` : "😴 waiting… tap to send home"}</span>`
+        : out ? `<span class="ct">${reach > 0 ? `🐜 munching · ${reach} in reach` : "😴 waiting… sticks until a path opens"}</span>`
           : `<span class="ct">${game.remaining[ci]} left</span><span class="reach">${reach > 0 ? `${reach} in reach` : "buried!"}</span>`);
     b.onmouseenter = () => { hoverCi = ci; };
     b.onmouseleave = () => { if (hoverCi === ci) { hoverCi = -1; } };
@@ -137,7 +136,6 @@ function renderTray() {
     if (game.slots[s] !== null) d.style.background = game.colors[game.slots[s]].hex;
     slotsEl.appendChild(d);
   }
-  $("undoBtn").disabled = undoStack.length === 0;
   layout(); // chip states can change wrapping, so re-fit the board
 }
 
@@ -147,23 +145,19 @@ function renderTray() {
 function deployColony(ci) {
   if (won || lost) return;
   if (game.remaining[ci] === 0) { toast(`The ${game.colors[ci].name} pixels are all gone! 🎉`); return; }
-  if (game.slots.includes(ci)) { recallColony(ci); return; }
+  if (game.slots.includes(ci)) {
+    toast(`The ${game.colors[ci].name} ants are already out — once committed, they stick until every pixel of that color is gone! 🐜`);
+    SFX.tap(); return;
+  }
   if (game.slots.every((s) => s !== null)) {
-    toast("All five spots are busy! Tap a colony that's out marching to send it home. 🐜");
+    toast("All four spots are busy! A spot only frees up when its color is fully eaten. 🐜");
     SFX.stuck(); return;
   }
-  undoStack.push(snapshot(game));
   deployLogic(game, ci);
   spawnColony(ci);
   SFX.whoosh();
-  toast(`${game.colors[ci].name} ants, march! 🐜`);
+  toast(`${game.colors[ci].name} ants, march! 🐜 Committed for good!`);
   renderTray(); renderProg();
-}
-function recallColony(ci) {
-  if (!game.slots.includes(ci)) return;
-  recallLogic(game, ci);
-  for (const a of ants) if (a.ci === ci && a.st !== "home") { if (a.tgt !== -1) { claims.delete(a.tgt); a.tgt = -1; } a.st = "home"; }
-  SFX.tap(); renderTray();
 }
 function colonyDone(ci) {
   const s = game.slots.indexOf(ci);
@@ -175,16 +169,6 @@ function colonyDone(ci) {
   for (let i = 0; i < 26; i++) parts.push({ x: ox + rnd(0, bw), y: oy + rnd(0, bh), vx: rnd(-30, 30), vy: rnd(-70, -20), t: rnd(0.5, 1.1), color: "#fff", size: rnd(2, 4), star: true });
   renderTray();
 }
-function undo() {
-  if (!undoStack.length || won) return;
-  restore(game, undoStack.pop());
-  ants = []; fx = []; parts = []; claims.clear();
-  for (const ci of game.slots) if (ci !== null) spawnColony(ci);
-  lost = false; $("loseSheet").classList.remove("show");
-  SFX.tap(); toast("Rewound the last ant drop. ↩️");
-  renderTray(); renderProg();
-}
-
 // --------------------------------------------------------------------------
 //  Ants — the visual swarm (rules are in logic.js)
 // --------------------------------------------------------------------------
@@ -409,16 +393,13 @@ function frame(now) {
 $("prevLv").onclick = () => { SFX.tap(); loadLevel(li - 1); };
 $("nextLv").onclick = () => { SFX.tap(); loadLevel(li + 1); };
 $("resetBtn").onclick = restart;
-$("undoBtn").onclick = undo;
 $("replayBtn").onclick = () => { SFX.tap(); $("winSheet").classList.remove("show"); restart(); };
 $("nextBtn").onclick = () => { SFX.tap(); $("winSheet").classList.remove("show"); loadLevel(li + 1); };
 $("homeBtn").onclick = () => { location.href = "index.html"; };
-$("loseUndo").onclick = () => { $("loseSheet").classList.remove("show"); undo(); };
 $("loseReset").onclick = () => { $("loseSheet").classList.remove("show"); restart(); };
 addEventListener("keydown", (e) => {
   const n = parseInt(e.key, 10);
   if (n >= 1 && n <= game.colors.length) deployColony(n - 1);
-  else if (e.key === "u" || e.key === "U") undo();
   else if (e.key === "r" || e.key === "R") restart();
 });
 
@@ -436,11 +417,9 @@ window.__ants = {
   levels: LEVELS.length,
   loadLevel: (i) => loadLevel(i),
   deploy: (ci) => deployColony(ci),
-  recall: (ci) => recallColony(ci),
-  undo: () => undo(),
   restart: () => restart(),
 };
 
 loadLevel(li);
-if (!save.cleared[LEVELS[li].id] && li === 0) setTimeout(() => toast("Tap a colony to send its ants marching! Ants can only eat pixels they can reach from the edge. 🐜", 5200), 600);
+if (!save.cleared[LEVELS[li].id] && li === 0) setTimeout(() => toast("Tap a colony to COMMIT its ants! They stick to one of 4 spots until every pixel of that color is gone — and they can only eat pixels reachable from the edge, so pick the right order. 🐜", 6500), 600);
 requestAnimationFrame(frame);

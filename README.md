@@ -306,12 +306,12 @@ Classic pong, decked out your way — a friendly bot match (or a two-player matc
 
 A cozy no-timer puzzle: send swarms of colored ants to munch a pixel-art masterpiece, one shade at a time. Ants can only eat pixels they can **reach from the outer edge** of the picture — so the order you deploy your colonies is the whole game: clear a path to the colors buried underneath.
 
-- **🖼️ Five Van Gogh pictures** — Starry Night, Sunflowers, Café Terrace, Irises and Wheatfield with Cypresses, each redrawn as a 24×24–32×32 pixel puzzle with 6–12 shades. Every level is data (a character grid + palette), so new pictures are just more rows.
-- **🐜 Colonies, not clicks.** Each color is an ant colony with exactly as many ants as it has pixels. Tap a colony to march its ants out of the hill; they swarm the exposed pixels, nibble them away (with crumbs and a happy pop), and carry chunks home. Tap again to send a colony back.
-- **5 spots, that's it.** Five deployment slots. A colony whose pixels are all buried just waits and wiggles — fill all five spots with waiting colonies and the picnic is over (you can undo your last drop or start fresh, no shame).
+- **🖼️ Ten Van Gogh pictures** — Starry Night, Sunflowers, Café Terrace, Irises, Wheatfield with Cypresses, Almond Blossom, Starry Night over the Rhône, The Bedroom, Olive Trees and The Mulberry Tree, each redrawn as a 24×24–32×32 pixel puzzle with 6–12 shades. Every level is data (a character grid + palette), so new pictures are just more rows.
+- **🐜 Colonies, not clicks.** Each color is an ant colony with exactly as many ants as it has pixels. Tap a colony to commit its ants — they swarm the exposed pixels, nibble them away (with crumbs and a happy pop), and carry chunks home.
+- **4 spots, and no take-backs.** Four deployment slots. Once you commit a color, it's **stuck in its spot until every pixel of that color is gone** — you can't send it home. A committed colony whose pixels are still buried just waits and wiggles (and auto-resumes the moment a path opens). Fill all four spots with stuck colonies and the picnic is over — the whole game is picking the right *sequence* to keep unblocking colors.
 - **👀 Plan your bites.** Hover a colony to glow every pixel of that color it can reach *right now*; the tray also says how many are in reach or **buried!**. A progress bar and a 🍽️ counter keep track of the munching.
-- **✨ Little celebrations** — clearing a color sparkles the whole picture; eating the last pixel rains confetti and stamps the picture as cleared. Cleared pictures, sound and your place are saved.
-- **Controls:** tap/click a colony chip (or press **1–9**), **U** to undo, **R** to restart, ◀ ▶ to browse pictures.
+- **✨ Little celebrations** — clearing a color sparkles the whole picture and frees its spot; eating the last pixel rains confetti and stamps the picture as cleared. Cleared pictures, sound and your place are saved.
+- **Controls:** tap/click a colony chip (or press **1–9**), **R** to restart, ◀ ▶ to browse pictures.
 
 ---
 ## 🎨 Design decisions
@@ -368,8 +368,8 @@ npm run preview  # preview the production build
 | `src/card3d/data.js`, `art.js`, `meshes.js`, `opener.js`, `inspect.js`, `shop.js`, `sort.js`, `fx.js`, `audio.js`, `stage.js` | The 6 sets / 12 rarities / odds, canvas-drawn card faces and foil packs, holo-shader cards, the pack opener, card close-up, the walk-around shop, the sorting job, effects, sounds, renderer |
 | `ponging.html` + `src/ponging.js` | Ponging 'Round — menu, match loop, bot AI, canvas renderer, Style It picker, save |
 | `src/ponging/catalog.js` | The style catalog: 14 themes, 12 rims, 15 paddles, 16 pucks, 7 trails, 7 score pops (shop items carry a `price`) + the 16 bot levels |
-| `ants.html` + `src/ants.js` | Ants Eat Pixel Art — canvas renderer, ant swarm animation, colony tray, slots, undo/restart, win/lose sheets, save |
-| `src/ants/logic.js` | The pure, deterministic rules: exposure/reachability, deploy/recall, eat, win/lose, undo snapshots, solvability probe |
+| `ants.html` + `src/ants.js` | Ants Eat Pixel Art — canvas renderer, ant swarm animation, colony tray, commitment slots, restart, win/lose sheets, save |
+| `src/ants/logic.js` | The pure, deterministic rules: exposure/reachability, commitment deploy (no recall), eat, win/lose, solvability probe |
 | `src/ants/levels.js` | The five Van Gogh pictures as character grids + palettes (validated on import) |
 | `src/lookmirror.js` | The shared 👕 look mirror (Clawmania + Card Catastrophe) — edits the same `emmy.pets.avatar` look Pet Pals uses |
 | `src/toys.js` | Toy catalog, rarity tiers, and trade/offer/box logic |
