@@ -78,6 +78,8 @@
     .buy { font-family: inherit; font-weight: 700; font-size: 16px; border: 3px solid var(--ink); border-radius: 999px; padding: 4px 14px; background: var(--gold); color: var(--ink); box-shadow: 0 3px 0 var(--ink); cursor: pointer; }
     .buy.short { background: #eee6f7; color: var(--muted); } .buy.owned { background: #2fbf71; color: #fff; }
     .card2.sparkle { animation: sparkle .7s ease-out; } @keyframes sparkle { 0% { box-shadow: 0 0 0 0 rgba(255,210,63,.9), 0 4px 0 var(--ink); } 100% { box-shadow: 0 0 0 24px rgba(255,210,63,0), 0 4px 0 var(--ink); } }
+    .pcard { cursor: default; } .pcard:active { transform: none; box-shadow: 0 4px 0 var(--ink); }
+    .pbub { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; border: 3px solid var(--ink); background: radial-gradient(circle at 32% 28%, #fff, var(--pc) 75%); }
     .shophead { display: flex; justify-content: center; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 12px; }
     .coinline { display: inline-block; margin-top: 8px; color: #b07a00; font-size: 17px; }
     #confetti { position: fixed; inset: 0; pointer-events: none; z-index: 25; overflow: hidden; }
@@ -115,6 +117,10 @@
       <button class="act b-gold" id="shopBtn">🛍️ Shop</button>
       <button class="act b-blue" id="nameBtn">✏️ My name</button>
     </div>
+    <div class="mrow">
+      <button class="act" id="powerBtn">🫧 Power-ups</button>
+      <button class="act b-white" id="turnBtn">🔄 Paddles</button>
+    </div>
     <div id="menuStats"></div>
   </div>
 
@@ -146,6 +152,15 @@
     <div class="shophead"><span class="coins" id="shopCoins">🪙 0</span><button class="act b-pink" id="shopStyleBtn" style="font-size:15px;padding:6px 14px">🎨 Style It</button></div>
     <div class="tabs" id="shopTabs"></div>
     <div class="grid" id="shopGrid"></div>
+  </div></div>
+
+  <!-- power-ups -->
+  <div class="modal" id="powerModal"><div class="mbox">
+    <button class="mclose" data-close>✕</button>
+    <h2>🫧 Power-up Bubbles</h2>
+    <p class="sub">Bounce the puck through a bubble to get its power! Bot matches: levels 1–4 save the bubbles just for you. From level 5 the bot can catch them too.</p>
+    <div style="margin-bottom:14px"><button class="act b-mint" id="powerToggle">✓ Power-ups are on</button></div>
+    <div class="grid" id="powerGrid"></div>
   </div></div>
 
   <!-- pause -->

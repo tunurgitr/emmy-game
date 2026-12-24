@@ -54,7 +54,8 @@ Notes that save time:
   SUPER GRIP. Seed `emmy.claw.save.v1` with `{"welcomed":true}` to skip the welcome card. Under headless SwiftShader the stage drops to its lowest quality and runs
   ~3 fps, so one claw round takes a minute or two of real time — use generous timeouts.
 - `ponging.html` exposes `window.__ponging` (`state`, `match`, `paddles` = `{bottom, top}` x, `puck`, `startMatch(vs)` — `true` = two players on one screen, `setLevel(lv)` (1–16), `setPuck(x, y, vx, vy)`, `scorePoint(mine)`,
-  `endMatch(won)`, `toMenu()`, `openShop()`, `buy(kind, id)` (kind = theme|rim|paddle|puck|trail|pop), `owns(kind, id)`, `addCoins(n)`, `claimGift()`, `LEVELS`, `KINDS`).
+  `endMatch(won)`, `toMenu()`, `openShop()`, `buy(kind, id)` (kind = theme|rim|paddle|puck|trail|pop), `owns(kind, id)`, `addCoins(n)`, `claimGift()`, `LEVELS`, `KINDS`, `POWERS`, `spawnBubble(id, x, y)`, `givePower(id, 'bottom'|'top')`, `powers` = both sides' effects + bubbles + bonus-puck count). Set `state.powers = false` for a match with no random bubbles.
+  `state.side = true` before `startMatch` turns the field 90° (bottom player → left, top → right); every hook still uses the unturned coordinates, and `field` = `{w, h, side}`. `tick(dt)` steps the game by hand for fast simulations.
   A fresh profile asks for your name first; seed `emmy.ponging.save.v1` with `{"name":"Emmy"}` to skip it (add `"coins": 500` to shop freely). In vs mode ← → only moves the top paddle and A/D only the bottom;
   keyboard paddles accelerate, so hold keys ~0.4 s before asserting positions. It's a 2D canvas game: launch Playwright *without* the SwiftShader GL flags or screenshots can time out.
 - Clawmania and Card Catastrophe have a 👕 button that opens the shared look mirror (`src/lookmirror.js`, `openLookMirror({onChange})`); it edits `emmy.pets.avatar`, the same look Pet Pals uses.
