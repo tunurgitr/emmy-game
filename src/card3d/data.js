@@ -27,11 +27,11 @@ export const HOLO_FROM = 3; // Holo Rare and up shimmer
 
 // per-card odds (percent) — three tiers; pricier packs are a little luckier
 const ODDS = {
-  basic: [58, 25, 10.5, 4.5, 1.4, 0.45, 0.1, 0.03, 0.012, 0.005, 0.002, 0.001],
-  plus: [54, 26, 12, 5.5, 1.8, 0.55, 0.1, 0.03, 0.012, 0.005, 0.002, 0.001],
-  deluxe: [50, 27, 13.5, 6.5, 2.2, 0.6, 0.12, 0.05, 0.016, 0.008, 0.004, 0.002],
+  basic: [52, 26, 12, 6.2, 2.1, 1.1, 0.36, 0.12, 0.06, 0.03, 0.02, 0.01],
+  plus: [47, 27, 13.5, 7.6, 2.8, 1.35, 0.45, 0.15, 0.07, 0.04, 0.025, 0.015],
+  deluxe: [42, 28, 15, 8.9, 3.5, 1.65, 0.55, 0.2, 0.09, 0.05, 0.035, 0.025],
 };
-export const PACK_SIZE = 5, PITY = 10; // a Holo Rare or better is promised at least every 10 packs
+export const PACK_SIZE = 5, PITY = 5; // a Holo Rare or better is promised at least every 5 packs
 
 // --------------------------------------------------------------------------
 //  The sets. Each card: "Name|emoji|little story". Order = rarity order

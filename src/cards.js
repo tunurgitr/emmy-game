@@ -19,7 +19,7 @@ import { PACKS, CATALOG, RARITIES, HOLO_FROM, PITY, SET_SIZE, cardById, packById
 import { SFX, audio, setMuted, startMusic, music, setMusic } from "./card3d/audio.js";
 
 const $ = (id) => document.getElementById(id);
-const SAVE_KEY = "emmy.cards.save.v1", GIFT_EVERY = 4 * 60 * 1000, SET_BONUS = 50;
+const SAVE_KEY = "emmy.cards.save.v1", GIFT_EVERY = 3 * 60 * 1000, SET_BONUS = 50;
 
 // --------------------------------------------------------------------------
 //  Sound toggles (mute is shared with every Emmy game)
@@ -121,7 +121,7 @@ function stationCard(S) {
     $("stGo").onclick = () => openBinder();
   } else if (S.kind === "sort") {
     el.style.setProperty("--sc", "#7ee28f");
-    el.innerHTML = `<h2>🗂️ Help Wanted: Card Sorting</h2><p>Penny's new cards got all mixed up! Tap the right box for each card for 30 seconds. Every 2 cards = 🪙 1, plus a 🪙 3 thank-you!</p><div class="row"><button class="act b-green" id="stGo">🗂️ Start sorting</button></div>`;
+    el.innerHTML = `<h2>🗂️ Help Wanted: Card Sorting</h2><p>Penny's new cards got all mixed up! Tap the right box for each card for 30 seconds. Every card = 🪙 1, plus a 🪙 5 thank-you!</p><div class="row"><button class="act b-green" id="stGo">🗂️ Start sorting</button></div>`;
     $("stGo").onclick = startSort;
   }
   el.classList.add("show");

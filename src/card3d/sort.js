@@ -1,7 +1,7 @@
 // ==========================================================================
 //  Card Catastrophe — the Sorting Job. Penny's new cards got all mixed up!
 //  A card pops up; tap the box with its set (the little symbol in the
-//  corner of the card). 30 seconds. Every 2 cards = 🪙 1, plus a 🪙 3
+//  corner of the card). 30 seconds. Every card = 🪙 1, plus a 🪙 5
 //  thank-you. A wrong box never costs anything — just try another one.
 // ==========================================================================
 import { CATALOG, PACKS, packById } from "./data.js";
@@ -34,7 +34,7 @@ export function createSort(root, ev = {}) {
   function start() { G = { score: 0, t0: performance.now(), over: false }; $("#sortScore").textContent = "🗂️ 0"; $("#sortMsg").textContent = ""; $("#sortPlay").style.display = "block"; $("#sortEnd").style.display = "none"; deal(); cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); }
   function finish() {
     if (!G || G.over) return; G.over = true; cancelAnimationFrame(raf);
-    const coins = Math.ceil(G.score / 2) + 3;
+    const coins = G.score + 5;
     $("#sortPlay").style.display = "none"; $("#sortEnd").style.display = "block";
     $("#sortResult").innerHTML = `You sorted <b>${G.score}</b> card${G.score === 1 ? "" : "s"}! 🐔 Penny says: <i>"Bawk! Thank you SO much, that was a big help!"</i><div class="gain">+${coins} 🪙</div>`;
     ev.done && ev.done(coins, G.score);

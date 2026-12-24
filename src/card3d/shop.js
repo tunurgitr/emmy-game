@@ -298,7 +298,7 @@ export function createShop(stage, ev = {}) {
     const hit = stage.pick(e, [...chickens.map((c) => c.group), ...tapTargets, floor]); if (!hit) return;
     let o = hit.object; while (o && !o.userData.chicken && !o.userData.station && !o.userData.showcase && o !== floor) o = o.parent;
     if (!o) return;
-    if (o.userData.chicken) { const ch = o.userData.chicken; ch.tgt.copy(ch.pos); ch.wait = 1.2; ch.hop = 1; SFX.bawk(); if (ch.cool > 0) { ev.chickenBusy && ev.chickenBusy(); return; } ch.cool = 20; ch.peck = 0.8; setTimeout(() => { layEgg(ch); SFX.eggPop(); ev.egg && ev.egg(ch.golden ? 4 : 1 + Math.floor(Math.random() * 2), screenOf(ch.pos.clone().add(V(0, 0.3, 0)))); }, 650); return; }
+    if (o.userData.chicken) { const ch = o.userData.chicken; ch.tgt.copy(ch.pos); ch.wait = 1.2; ch.hop = 1; SFX.bawk(); if (ch.cool > 0) { ev.chickenBusy && ev.chickenBusy(); return; } ch.cool = 20; ch.peck = 0.8; setTimeout(() => { layEgg(ch); SFX.eggPop(); ev.egg && ev.egg(ch.golden ? 8 : 2 + Math.floor(Math.random() * 2), screenOf(ch.pos.clone().add(V(0, 0.3, 0)))); }, 650); return; }
     if (o.userData.showcase) { ev.showcase && ev.showcase(); return; }
     if (o.userData.station) { const S = o.userData.station; if (near === S) { ev.open && ev.open(S); return; } walkTo(S); return; }
     if (o === floor) { const p = hit.point; me.tx = clamp(p.x, -HX + 0.4, HX - 0.4); me.tz = clamp(p.z, -HZ + 0.4, HZ - 0.4); me.goal = null; ev.walk && ev.walk(); }
